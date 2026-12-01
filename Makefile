@@ -6,7 +6,7 @@ CFLAGS =  -g  -Wall -Wextra -O2 -I./include/
 BUILD_DIR = build
 BIN_DIR = bin
 
-SRCS := $(shell find . -path "./local" -prune -o -name "*.c" -print)
+SRCS := $(shell find . \( -path "./local" -o -path "./src/semantic" -o -path "./src/syntax" -o -path "./src/codegen" -o -path "./src/assembly" \) -prune -o -name "*.c" -print)
 OBJS := $(SRCS:%.c=$(BUILD_DIR)/%.o)
 EXEC =  $(TARGET)
 

@@ -2,11 +2,11 @@
 #include <lexer.h>
 #include <stdlib.h>
 #include <parser.h>
-#include <syntax.h>
-#include <codegen.h>
+// #include <syntax.h>
+// #include <codegen.h>
 #include <string.h>
-#include <semantic.h>
-#include <assembly.h>
+//#include <semantic.h>
+//#include <assembly.h>
 
 typedef enum{
 	FULL,
@@ -55,68 +55,68 @@ int main(int argc, char* argv[]){
 	dynamic_array_t ins = {0};
 	dynamic_array_t vrs = create_array(256, 1);
 
-	switch(G_MODE){
-		case TOKENS:
-			view_tokens(*tkens);
-			return 0;
-		case TOKENS_PARSING:
-			view_tokens(*tkens);
-			root = nodes(tkens);
-			return 0;
-		case TOKENS_PARSING_SYNTAX:
-			view_tokens(*tkens);
-			root = nodes(tkens);
-			return syntax_checker(&root);
-		default:
-			break;
-	}
+	// switch(G_MODE){
+	// 	case TOKENS:
+	// 		view_tokens(*tkens);
+	// 		return 0;
+	// 	case TOKENS_PARSING:
+	// 		view_tokens(*tkens);
+	// 		root = nodes(tkens);
+	// 		return 0;
+	// 	case TOKENS_PARSING_SYNTAX:
+	// 		view_tokens(*tkens);
+	// 		root = nodes(tkens);
+	// 		return syntax_checker(&root);
+	// 	default:
+	// 		break;
+	// }
 
 	root = nodes(tkens);
-	for(int i = 0; i < root.child_count; i++){
-		if(root.child[i].flags != 0) fprintf(stdout, "0");
-	}
-	callstack_t st = create_stack(16);
-	dynamic_array_t arr = create_array(16, sizeof(instruction));
-	fprintf(stdout, "%d", root.child[0].token.type);
-	for(int i = 0; i < root.child_count; i++){
-		gen_inst(&arr, &st, &root.child[i]);
-	}
+	// for(int i = 0; i < root.child_count; i++){
+	// 	if(root.child[i].flags != 0) fprintf(stdout, "0");
+	// }
+	// callstack_t st = create_stack(16);
+	// dynamic_array_t arr = create_array(16, sizeof(instruction));
+	// fprintf(stdout, "%d", root.child[0].token.type);
+	// for(int i = 0; i < root.child_count; i++){
+	// 	gen_inst(&arr, &st, &root.child[i]);
+	// }
 	//gen_inst(&arr,&st, &root.child[1]);
 
 	//fprintf(stdout, "\n%d, %d", arr.size, ((instruction*)arr.data)[arr.size - 1].args->str_view_lenght);
 	return 1;
-	if(syntax_checker(&root)){
-		fprintf(stdout, "Can't compile, errors.");
-		return 1;
-	}
-	if(semantic_check(&root)){	
-			fprintf(stdout, "Semantic Errors.");
-	}
-	give_adresses(&vrs,&root,0);
-	generate_init(&ins);
+	// if(syntax_checker(&root)){
+	// 	fprintf(stdout, "Can't compile, errors.");
+	// 	return 1;
+	// }
+	// if(semantic_check(&root)){	
+	// 		fprintf(stdout, "Semantic Errors.");
+	// }
+	// give_adresses(&vrs,&root,0);
+	// generate_init(&ins);
 
-	for(int i = 0; i < root.child_count; i++){
-		gen_node(&ins,&vrs, root.child[i]);
-	}
+	// for(int i = 0; i < root.child_count; i++){
+	// 	gen_node(&ins,&vrs, root.child[i]);
+	// }
 
-	generate_exit(&ins);
+	// generate_exit(&ins);
 
-	dynamic_array_t bytes = create_elf_bytes(ins);
+	// dynamic_array_t bytes = create_elf_bytes(ins);
 
 	//work with fille
-	cut_str(argv[1]);
-	FILE* output = fopen(argv[1], "wb");
-	uint8_t* bts = bytes.data;
-	fwrite(bts, 1, bytes.size, output);
-	fclose(output);
+	// cut_str(argv[1]);
+	// FILE* output = fopen(argv[1], "wb");
+	// uint8_t* bts = bytes.data;
+	// fwrite(bts, 1, bytes.size, output);
+	// fclose(output);
 
 	//cleaning
 
-	free(buffer);
-	delete_array(vrs);
-	delete_array(ins);
-	delete_array(bytes);
-	return 0;
+	// free(buffer);
+	// delete_array(vrs);
+	// delete_array(ins);
+	// delete_array(bytes);
+	// return 0;
 }
 
 void view_tokens(dynamic_array_t tokens){

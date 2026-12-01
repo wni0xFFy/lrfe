@@ -2,11 +2,13 @@
 
 char* token_to_string(int token){
     char* text_impl[] = { 
+		"gs",
 		"PLUS",
 		"MINUS",
 		"EQUAL",
 		"FEWER",
-	    "OPERATOR_GREATER",
+	    "GREATER",
+		"ge",
 		"OPEN-BRACKET",
 		"CLOSE-BRACKET",
 		"NEWLINE\n",

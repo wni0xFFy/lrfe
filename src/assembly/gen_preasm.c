@@ -5,6 +5,11 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+/*
+    attributes system for nodes, like every node have attributes for example RETURN_VALUE_ARRT
+    means that this node can return value,
+*/
+
 int create_unique_label();
 void _push_instruction(dynamic_array_t* arr, instruction inst);
 
@@ -90,10 +95,14 @@ instruction create_instruction(dynamic_array_t* arr, insttemplate template, node
                 break;
             }
 
+            case RESERVE: {
+                fprintf(stdout, ".reserve\n");
+                break;
+            }
             default: fprintf(stdout, "some stuff that i can't process\n");
         }
         _push_instruction(arr, inst);
-     //  fprintf(stdout, "\n");
+     //  fprintf(stdout, "\n"); 
         //for(int k = 0; k < (*output)[i].work.args_count; k++){(*output)[i].args[k] = node->child[k].token;}
     }
     return inst;

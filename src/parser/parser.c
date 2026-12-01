@@ -3,80 +3,121 @@
 #include <coreutils.h>
 #include <stdlib.h>
 
+
+node_t token_node_type(node_t* inode, token_t token);
+node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size);
 node_t assembly_node(token_t* tokens, int* current_pos, int tokens_size);
 inline int is_keyword(token_t tk);
 
 node_t nodes(dynamic_array_t* tokens){
-	node_t root = {0};
-	token_t* tks = tokens->data;
-	dynamic_array_t nodes = create_array(16, sizeof(node_t));
+	node_t root = {
+		.attr = {0},
+		.type = CODEBLOCK_NODE,
+		.childs = create_array(16, sizeof(node_t)),
+	};
+	int current_pos = 0;
+	assembly_expression(tokens->data, &current_pos, tokens->size);
+	// token_t* tks = tokens->data;
 
-	for(int i = 0; i < tokens->size; i++){
-		if(tks[i].type == FUNCTION || is_keyword(tks[i])){
-			((node_t*)nodes.data)[nodes.size] = assembly_node(tks, &i, tokens->size);
-			nodes.size++;
-			check_array_capacity(&nodes, sizeof(node_t));
-		}
-	}
-	root.child = nodes.data;
-	root.child_count = nodes.size;
+	// for(int i = 0; i < tokens->size; i++){
+		
+	// }
+	
 	return root;
 }
 
+
+node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
+	uint8_t last_op = 255;
+	uint8_t last_op_index = 0;
+	node_t node = (node_t){
+		.attr = {0},
+		.childs = create_array(2, sizeof(node_t)),
+		.type = BINARY_OPERATION,
+		.value = 0,
+	};
+
+	for(; *current_pos < tokens_size; *current_pos += 1){
+		if(tokens[*current_pos].type > OPERATORS_GROUP_START && tokens[*current_pos].type < OPERATORS_GROUP_END){
+			if(tokens[*current_pos].type < last_op){
+				//fprintf(stdout, "t: %d \n", tokens[*current_pos].type);
+				last_op = tokens[*current_pos].type;
+				last_op_index = *current_pos;
+			}
+		}
+		//fprintf(stdout, "t: %d \n", tokens[*current_pos].type);
+	}
+
+	if(last_op == 255){
+		node.value = tokens[*current_pos - tokens_size].value;
+		fprintf(stdout, "booo\n");
+		node.type = VALUE;
+	}
+	else {
+		int pos = 0;
+		node_t left = assembly_expression(tokens, &pos, last_op_index);
+		//fprintf(stdout, "l : %d\n", left.value);
+		last_op_index += 1;
+		node_t right = assembly_expression(tokens, &last_op_index, tokens_size);
+		//fprintf(stdout, "r : %d\n", right.value);
+	}
+	fprintf(stdout, "f : %d\n", node.type);
+	return node;
+}
 node_t assembly_node(token_t* tokens, int* current_pos, int tokens_size){
 	node_t node = {0};
-
-	node.token = tokens[*current_pos];
-	node.args_count = 0;
-
-	*current_pos += 1;
-
- 	while(*current_pos < tokens_size){ 
- 		switch(tokens[*current_pos].type){
-	 		case NEWLINE:
-	 			return node;
-	 		break;
-
-	 		case CLOSE_CODE_BLOCK:
-	 			return node;
-	 		break;
-
-	 		case OPEN_CODE_BLOCK:
-	 			//assemblying code block via recursion
-	 			node.child = malloc(sizeof(node_t));
-	 			node.child_count = 0;
-	 			*current_pos += 1;
-
-	 			while(tokens[*current_pos].type != CLOSE_CODE_BLOCK){
-	 				if(tokens[*current_pos].type == NEWLINE) *current_pos += 1;
-	 				if(tokens[*current_pos].type == CLOSE_CODE_BLOCK) break;
-					if(*current_pos >= tokens_size){
-						node.flags = 0x1;
-						break;
-					}
-
-					node.child = realloc(node.child, (node.child_count + 1) * sizeof(node_t));
-	 				node.child[node.child_count] = assembly_node(tokens, current_pos, tokens_size);
-	 				node.child_count += 1;
-	 			}
-	 		break;
-
-
-	 		default:
-	 			//add token to current node arguments
-	 			node.args = realloc(node.args, (node.args_count + 1) * sizeof(token_t));
-	 			if(node.args == NULL) return node;	 	
-	 			node.args[node.args_count] = tokens[*current_pos];
-	 			node.args_count += 1;
-			break;
- 		}
-
- 		*current_pos += 1;
+	token_node_type(&node, tokens[*current_pos]);
+	
+	switch(node.type){
+		//
 	}
 	return node;
 }
 
-inline int is_keyword(token_t tk){
-	if(tk.type > KEYWORDS_GROUP_START && tk.type < KEYWORDS_GROUP_END) return 1;
-	return 0;
+// node_t assembly_expression(token_t* tokens, int current_pos, int tokens_size){
+// 	node_t node = (node_t){
+// 		.attr = {0},
+// 		.childs = create_array(2, sizeof(node_t)),
+// 		.type = BINARY_OPERATION,
+// 	};
+	
+// 	//найти самую младшую операцию(например сложение)
+// 	//выделить необходимые для нее части
+// 	//повторить для каждой части
+
+// 	token_node_type(&node, tokens[current_pos + 1]);
+
+// 	node_t* childs = node.childs.data;
+// }
+node_t token_node_type(node_t* inode, token_t token){
+	node_t* node = malloc(sizeof(node_t)); //fix memory leak
+	if(inode != NULL) node = inode;
+
+	switch(token.type){
+		case KEYWORD_IF:
+			node->type = IF_NODE; 
+		break;
+		
+		case KEYWORD_VAR:
+			node->type = LET_NODE;
+		break;
+		
+		// case OPERATOR_PLUS:
+		// 	node->type = BINARY_OPERATION; 
+		// 	node->op = ADD_OPT;
+		// break;
+		
+
+		// case OPERATOR_MINUS:
+		// 	node->type = BINARY_OPERATION;
+		// 	node->op = SUB_OPT;
+		// break;
+		
+
+		case OPERATOR_EQUAL:
+			node->type = BINARY_OPERATION;
+			node->op = EQUAL_OPT;
+		break;
+	}
+	return *node;
 }
