@@ -18,9 +18,9 @@ node_t nodes(dynamic_array_t* tokens){
 	int current_pos = 0;
 	node_t n = assembly_expression(tokens->data, &current_pos, tokens->size);
 
-	fprintf(stdout, "chlds : %d\n", n.childs.size);
-	fprintf(stdout, "chlds_r : %d\n", ((node_t*)n.childs.data)[1].childs.size);
-	fprintf(stdout, "chlds_l : %d\n", ((node_t*)n.childs.data)[0].childs.size);
+	fprintf(stdout, "chlds : %d\n op : %d\n\n", n.childs.size, n.op);
+	fprintf(stdout, "chlds_r : %d\n op : %d\n\n", ((node_t*)n.childs.data)[1].childs.size, ((node_t*)n.childs.data)[1].op);
+	fprintf(stdout, "chlds_l : %d\n op : %d\n\n", ((node_t*)n.childs.data)[0].childs.size, ((node_t*)n.childs.data)[0].op);
 	token_t* tks = tokens->data;
 
 	for(int i = 0; i < tokens->size; i++){
@@ -30,6 +30,35 @@ node_t nodes(dynamic_array_t* tokens){
 	return root;
 }
 
+operation_type tokentype_to_optype(token_type type){
+	switch(type){
+		case OPERATOR_PLUS: return ADD_OPT;
+		case OPERATOR_MINUS: return SUB_OPT;	
+		case OPERATOR_EQUAL: return EQUAL_OPT;
+		case OPERATOR_DIV: return DIV_OPT;
+		case OPERATOR_MUL: return MUL_OPT;
+		default: return EQUAL_OPT;	
+	}
+}
+
+int get_op_precedence(operation_type type){
+	struct precedence_table{
+		int precedence;
+		operation_type type;
+	};
+
+	static const struct precedence_table table[] = {
+		(struct precedence_table){.precedence = 0, .type = EQUAL_OPT},
+		(struct precedence_table){.precedence = 1, .type = ADD_OPT},
+		(struct precedence_table){.precedence = 1, .type = SUB_OPT},
+		(struct precedence_table){.precedence = 2, .type = MUL_OPT},
+		(struct precedence_table){.precedence = 2, .type = DIV_OPT},
+	};
+	for(int i = 0; i < sizeof(table) / sizeof(struct precedence_table); i++){
+		if(type == table[i].type) return table[i].precedence;
+	}
+	return -1;
+}
 
 node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	uint8_t last_op = 255;
@@ -45,9 +74,12 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	//find the least worth operation
 	for(int i = *current_pos; i < tokens_size; i += 1){
 		if(tokens[i].type > OPERATORS_GROUP_START && tokens[i].type < OPERATORS_GROUP_END){
-			if(tokens[i].type < last_op){
-				last_op = tokens[i].type;
+			operation_type type = tokentype_to_optype(tokens[i].type);
+			int prec = get_op_precedence(type);
+			if(prec < last_op){
+				last_op = type;
 				last_op_index = i;
+				node.op = type;
 			}
 		}
 	}
