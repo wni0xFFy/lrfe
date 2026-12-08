@@ -25,7 +25,6 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 		if(input[i] == '\n' || input[i] == ' '){
 			token_t tok = {0};
 			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start);
-			
 			if(push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value)){
 					delete_array(*arr);
 					free(arr);

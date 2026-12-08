@@ -6,17 +6,19 @@
 
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
+void print_tree(node_t root, int tab);
 
 node_t nodes(dynamic_array_t* tokens){
-	node_t root = {
-		.attr = {0},
-		.type = CODEBLOCK_NODE,
-		.childs = create_array(16, sizeof(node_t)),
-	};
+	// node_t root = {
+	// 	.attr = {0},
+	// 	.type = CODEBLOCK_NODE,
+	// 	.childs = create_array(16, sizeof(node_t)),
+	// };
 
 	int current_pos = 0;
-
-	build_node(tokens->data, &current_pos, tokens->size);
+	//fprintf(stdout, "even nothing? %d. ", ((token_t*)tokens->data)[1].value);
+	node_t root = build_node(tokens->data, &current_pos, tokens->size);
+	print_tree(root, 0);
 	return root;
 	node_t n = assembly_expression(tokens->data, &current_pos, tokens->size);
 
@@ -35,8 +37,8 @@ node_t nodes(dynamic_array_t* tokens){
 
 
 node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
-	for(int i = 0; i < tokens_size; i++){
-		if(tokens[i].type == OPEN_CODE_BLOCK){
+	for(int i = *current_pos; i < tokens_size; i++){
+		if(tokens[i].type == OPEN_CODE_BLOCK || tokens[i].type == NEWLINE || tokens[i].type == CLOSE_CODE_BLOCK){
 			tokens_size = i;
 			fprintf(stdout, "chgnt");
 			break;
@@ -65,8 +67,10 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 			}
 		}
 
-		*current_pos += 1;
+		
 	}
+
+	*current_pos = tokens_size - 1;
 
 	//if we have no op it means that block is value
 	if(last_op == 255){
@@ -89,17 +93,25 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 }
 
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
-	switch(tokens[*current_pos].type){
+	switch(tokens[*current_pos].type){ 
 		case KEYWORD_IF:
 			node_t node = parse_if(tokens, current_pos, tokens_size);
 			return node;
 		case OPEN_CODE_BLOCK:
+			*current_pos += 1;
+			if(tokens[*current_pos].type == NEWLINE) *current_pos += 1;
+			node_t n = {0};
 			while(tokens[*current_pos].type != CLOSE_CODE_BLOCK){
-				node_t n = build_node(tokens, current_pos, tokens_size);
+				n = build_node(tokens, current_pos, tokens_size);
 			}
-			break;
+			return n;
+		
+		case NUM_LITERAL:
+			node = assembly_expression(tokens, current_pos, tokens_size);
+			*current_pos += 1;
+			return node;
 		default:
-			fprintf(stdout, "Node can't be compilated!");
+			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
 			*current_pos += 1;
 	}
 }
@@ -112,7 +124,18 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
 		.value = 0,
 	};
 	*current_pos += 1;
+	fprintf(stdout, "because of i am batman");
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	*current_pos += 1;
 	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
+	node.childs.size += 2;	
 	if(tokens[*current_pos].type == OPEN_CODE_BLOCK) fprintf(stdout, "opn");
+	return node;
+}
+
+void print_tree(node_t root, int tab){
+	fprintf(stdout, "\n");
+	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
+	fprintf(stdout, "type : %d value : %d", root.type, root.value);
+	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
 }
