@@ -16,10 +16,12 @@
 
 
 typedef enum node_type{
-	LET_NODE,
+	LET_NODE = 1,
 	IF_NODE,
+	PRINT_NODE,
 	BINARY_OPERATION,
 	VALUE,
+	IDENTIFIER,
 	CODEBLOCK_NODE,
 } node_type;
 
