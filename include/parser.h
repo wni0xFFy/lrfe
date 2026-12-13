@@ -43,7 +43,7 @@ typedef struct node_t{
 	attributes attr; //attributes also contains flags
 	node_type type;
 	operation_type op;
-
+	char error_msg[256];
 	uint8_t value;
 } node_t;
 

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <coreutils.h>
 #include <stdlib.h>
+#include <string.h>
 #include "_internal_parser.h"
 
 node_t parse_let(token_t* tokens, int* current_pos, int tokens_size);
@@ -12,9 +13,11 @@ node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
 void print_tree(node_t root, int tab);
 
 node_t nodes(dynamic_array_t* tokens){
-
 	int current_pos = 0;
 	node_t root = build_node(tokens->data, &current_pos, tokens->size);
+	if(root.error_msg[0] != 0){
+		fprintf(stdout, "err : %s", root.error_msg);
+	}
 	print_tree(root, 0);
 	return root;
 }
@@ -22,6 +25,15 @@ node_t nodes(dynamic_array_t* tokens){
 
 
 node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
+	if(tokens[*current_pos].type == NEWLINE){
+		return (node_t){
+			.attr = {0},
+			.type = BINARY_OPERATION,
+			.value = 243,
+			.error_msg = "empty expr!"
+		};
+	}
+	
 	for(int i = *current_pos; i < tokens_size; i++){
 		if(tokens[i].type == OPEN_CODE_BLOCK || tokens[i].type == NEWLINE || tokens[i].type == CLOSE_CODE_BLOCK){
 			tokens_size = i;
@@ -29,6 +41,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 			break;
 		}
 	}
+	
 	uint8_t last_op = 255;
 	int last_op_index = 0;
 	int start_pos = *current_pos;
@@ -56,7 +69,6 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	}
 
 	*current_pos = tokens_size - 1;
-
 	//if we have no op it means that block is value
 	if(last_op == 255){
 		node.value = tokens[*current_pos].value;
@@ -100,6 +112,9 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 			node = assembly_expression(tokens, current_pos, tokens_size);
 			*current_pos += 1;
 			return node;
+		case NEWLINE:
+			*current_pos += 1;
+			break;
 		default:
 			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
 			*current_pos += 1;
@@ -115,6 +130,9 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
 	};
 	*current_pos += 1;
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	if(((node_t*)node.childs.data)[0].error_msg[0] != 0){
+		fprintf(stdout, "err : %s", ((node_t*)node.childs.data)[0].error_msg);
+	}
 	*current_pos += 1;
 	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
 	node.childs.size += 2;	
@@ -131,6 +149,7 @@ node_t parse_print(token_t* tokens, int* current_pos, int tokens_size){
 
 	*current_pos += 1;
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	strcpy(node.error_msg, ((node_t*)node.childs.data)[0].error_msg);
 	node.childs.size = 1;
 
 	return node;
@@ -141,16 +160,23 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 		.childs = create_array(2, sizeof(node_t)),
 		.type = LET_NODE,
 		.value = 149,
+		.error_msg = {0},
 	};
 
-	*current_pos += 1;
+	*current_pos += 2;
+	if(tokens[*current_pos].type != ASSIGN){
+		fprintf(stdout, "f %d", tokens[*current_pos].type);
+		strcpy(node.error_msg, "Expected '=' ");
+		return node;
+	}
 	((node_t*)node.childs.data)[0] = (node_t){
 		.type = IDENTIFIER,
 		.value = 0,
 	};
-	*current_pos += 2;
-
-	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	*current_pos += 1;
+    
+	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);	
+	strcpy(node.error_msg, ((node_t*)node.childs.data)[0].error_msg);
 	node.childs.size = 2;
 	return node;
 }

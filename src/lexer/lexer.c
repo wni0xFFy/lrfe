@@ -70,6 +70,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		(struct table){.str = "<", .tp = OPERATOR_FEWER},
 		(struct table){.str = ">", .tp = OPERATOR_GREATER},
 		(struct table){.str = "==", .tp = OPERATOR_EQUAL},
+		(struct table){.str = "=", .tp = ASSIGN},
 	};
 
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){
