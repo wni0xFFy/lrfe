@@ -11,6 +11,7 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
 
 void print_tree(node_t root, int tab);
+void append_node(dynamic_array_t* arr, node_t node);
 
 node_t nodes(dynamic_array_t* tokens){
 	int current_pos = 0;
@@ -102,22 +103,35 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 		case OPEN_CODE_BLOCK:
 			*current_pos += 1;
 			if(tokens[*current_pos].type == NEWLINE) *current_pos += 1;
+			node_t ret = (node_t){
+				.type = CODEBLOCK_NODE,
+				.value = 16,
+				.childs = create_array(2, sizeof(node_t))
+			};
 			node_t n = {0};
 			while(tokens[*current_pos].type != CLOSE_CODE_BLOCK){
+				if(*current_pos >= tokens_size){
+					fprintf(stdout, "unclosed bracket");
+					break;
+				}
+				fprintf(stdout, "\nkid on %d with max %d\n", *current_pos, tokens_size);
 				n = build_node(tokens, current_pos, tokens_size);
+				*current_pos += 1;
+				if(n.type != UNKNOWN) append_node(&ret.childs, n);
 			}
-			return n;
+			return ret;
 		
 		case NUM_LITERAL:
 			node = assembly_expression(tokens, current_pos, tokens_size);
 			*current_pos += 1;
 			return node;
 		case NEWLINE:
-			*current_pos += 1;
-			break;
+			node.type = UNKNOWN;
+			return node;
 		default:
 			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
-			*current_pos += 1;
+			node.type = UNKNOWN;
+			return node;
 	}
 }
 
@@ -134,9 +148,9 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
 		fprintf(stdout, "err : %s", ((node_t*)node.childs.data)[0].error_msg);
 	}
 	*current_pos += 1;
-	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
-	node.childs.size += 2;	
 	if(tokens[*current_pos].type == OPEN_CODE_BLOCK) fprintf(stdout, "opn");
+	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
+	node.childs.size += 2;
 	return node;
 }
 
@@ -144,7 +158,7 @@ node_t parse_print(token_t* tokens, int* current_pos, int tokens_size){
 	node_t node = (node_t){
 		.childs = create_array(1, sizeof(node_t)),
 		.type = PRINT_NODE,
-		.value = 0,
+		.value = 45,
 	};
 
 	*current_pos += 1;
@@ -185,4 +199,12 @@ void print_tree(node_t root, int tab){
 	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
 	fprintf(stdout, "type : %d value : %d", root.type, root.value);
 	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
+}
+
+ void append_node(dynamic_array_t* arr, node_t node){
+	if(check_array_capacity(arr, sizeof(node_t)) != 0) return;
+	
+	node_t* nds = arr->data;
+	nds[arr->size] = node;
+	arr->size += 1;
 }
