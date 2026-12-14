@@ -58,13 +58,12 @@ const char* nodetype_string(node_type type){
 void print_tree(node_t root, int tab){
 	fprintf(stdout, "\n");
 	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
-	fprintf(stdout, "type : %s value : %d", nodetype_string(root.type), root.value);
+	fprintf(stdout, "|Type : %s | Value : %d | Error : %s|", nodetype_string(root.type), root.value, root.error_msg);
 	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
 }
 
  void append_node(dynamic_array_t* arr, node_t node){
 	if(check_array_capacity(arr, sizeof(node_t)) != 0) return;
-	
 	node_t* nds = arr->data;
 	nds[arr->size] = node;
 	arr->size += 1;
