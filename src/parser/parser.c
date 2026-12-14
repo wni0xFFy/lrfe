@@ -10,9 +10,6 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
 
-void print_tree(node_t root, int tab);
-void append_node(dynamic_array_t* arr, node_t node);
-
 node_t nodes(dynamic_array_t* tokens){
 	int current_pos = 0;
 	node_t root = build_node(tokens->data, &current_pos, tokens->size);
@@ -22,8 +19,6 @@ node_t nodes(dynamic_array_t* tokens){
 	print_tree(root, 0);
 	return root;
 }
-
-
 
 node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	if(tokens[*current_pos].type == NEWLINE){
@@ -117,7 +112,7 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 				fprintf(stdout, "\nkid on %d with max %d\n", *current_pos, tokens_size);
 				n = build_node(tokens, current_pos, tokens_size);
 				*current_pos += 1;
-				if(n.type != UNKNOWN) append_node(&ret.childs, n);
+				if(n.type != UNDEFINED_NODE) append_node(&ret.childs, n);
 			}
 			return ret;
 		
@@ -126,11 +121,11 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 			*current_pos += 1;
 			return node;
 		case NEWLINE:
-			node.type = UNKNOWN;
+			node.type = UNDEFINED_NODE;
 			return node;
 		default:
 			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
-			node.type = UNKNOWN;
+			node.type = UNDEFINED_NODE;
 			return node;
 	}
 }
@@ -193,18 +188,4 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 	strcpy(node.error_msg, ((node_t*)node.childs.data)[0].error_msg);
 	node.childs.size = 2;
 	return node;
-}
-void print_tree(node_t root, int tab){
-	fprintf(stdout, "\n");
-	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
-	fprintf(stdout, "type : %d value : %d", root.type, root.value);
-	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
-}
-
- void append_node(dynamic_array_t* arr, node_t node){
-	if(check_array_capacity(arr, sizeof(node_t)) != 0) return;
-	
-	node_t* nds = arr->data;
-	nds[arr->size] = node;
-	arr->size += 1;
 }

@@ -16,7 +16,6 @@ typedef enum{
 	OPERATOR_DIV,
 
 	OPERATORS_GROUP_END,
-	//add fewer and greater
 
 	OPEN_CODE_BLOCK,
 	CLOSE_CODE_BLOCK,

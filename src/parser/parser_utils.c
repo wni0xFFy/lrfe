@@ -1,5 +1,6 @@
 #include "_internal_parser.h"
 #include <parser.h>
+#include <stdio.h>
 
 operation_type tokentype_to_optype(token_type type){
 	switch(type){
@@ -29,4 +30,42 @@ int get_op_precedence(operation_type type){
 		if(type == table[i].type) return table[i].precedence;
 	}
 	return -1;
+}
+
+const char* nodetype_string(node_type type){
+	typedef struct t{
+		const char* s;
+		node_type t;
+	} t;
+
+	static const t tbl[] = {
+		(t){.s = "let", .t = 1},
+		(t){.s = "if", .t = 2},
+		(t){.s = "print", .t = 3},
+		(t){.s = "binop", .t = 4},
+		(t){.s = "val", .t = 5},
+		(t){.s = "identifier", .t = 6},
+		(t){.s = "codeblock", .t = 7},
+		(t){.s = "und", .t = 8},
+	};
+
+	for(int i = 0; i < sizeof(tbl) / sizeof(t); i++){
+		if(type == tbl[i].t) return tbl[i].s;
+	}
+	return "sorry..";
+}
+
+void print_tree(node_t root, int tab){
+	fprintf(stdout, "\n");
+	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
+	fprintf(stdout, "type : %s value : %d", nodetype_string(root.type), root.value);
+	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
+}
+
+ void append_node(dynamic_array_t* arr, node_t node){
+	if(check_array_capacity(arr, sizeof(node_t)) != 0) return;
+	
+	node_t* nds = arr->data;
+	nds[arr->size] = node;
+	arr->size += 1;
 }

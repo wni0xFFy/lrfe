@@ -23,6 +23,7 @@ typedef enum node_type{
 	VALUE,
 	IDENTIFIER,
 	CODEBLOCK_NODE,
+	UNDEFINED_NODE,
 } node_type;
 
 typedef enum{
