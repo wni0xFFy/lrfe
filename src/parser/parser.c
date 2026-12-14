@@ -12,7 +12,17 @@ node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
 
 node_t nodes(dynamic_array_t* tokens){
 	int current_pos = 0;
-	node_t root = build_node(tokens->data, &current_pos, tokens->size);
+	node_t root = (node_t){
+		.attr = {0},
+		.childs = create_array(2, sizeof(node_t)),
+		.type = CODEBLOCK_NODE,
+	};
+	fprintf(stdout, "papenka %d", ((token_t*)tokens->data)[0].type);
+	while(current_pos < tokens->size){
+		node_t node =  build_node(tokens->data, &current_pos, tokens->size);
+		if(node.type != UNDEFINED_NODE) append_node(&root.childs, node);
+	}
+
 	if(root.error_msg[0] != 0){
 		fprintf(stdout, "err : %s", root.error_msg);
 	}
@@ -91,6 +101,8 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 			return node;
 		case KEYWORD_VAR:
 			node = parse_let(tokens, current_pos, tokens_size);
+			fprintf(stdout, "END: %d", tokens[*current_pos].type);
+			*current_pos += 1;
 			return node;
 		case KEYWORD_PRINT:
 			node = parse_print(tokens, current_pos, tokens_size);
@@ -109,18 +121,20 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 					fprintf(stdout, "unclosed bracket");
 					break;
 				}
-				fprintf(stdout, "\nkid on %d with max %d\n", *current_pos, tokens_size);
 				n = build_node(tokens, current_pos, tokens_size);
-				*current_pos += 1;
+				//*current_pos += 1;
 				if(n.type != UNDEFINED_NODE) append_node(&ret.childs, n);
 			}
+			*current_pos += 1;
 			return ret;
 		
 		case NUM_LITERAL:
+			fprintf(stdout, "EEKJWELJFFJL");
 			node = assembly_expression(tokens, current_pos, tokens_size);
 			*current_pos += 1;
 			return node;
 		case NEWLINE:
+			*current_pos += 1;
 			node.type = UNDEFINED_NODE;
 			return node;
 		default:
