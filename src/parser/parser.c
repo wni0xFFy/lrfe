@@ -170,19 +170,22 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 		.type = LET_NODE,
 	};
 
-	*current_pos += 2;
+	*current_pos += 1;
+	((node_t*)node.childs.data)[0] = (node_t){
+		.type = IDENTIFIER,
+	};
+	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
+
+	*current_pos += 1;
 	if(tokens[*current_pos].type != ASSIGN){
 		strcpy(node.error_msg, "Expected '=' ");
 		return node;
 	}
 
-	((node_t*)node.childs.data)[0] = (node_t){
-		.type = IDENTIFIER,
-		.value = 0,
-	};
+
 	*current_pos += 1;
     
-	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);	
+	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size);	
 	node.childs.size = 2;
 
 	*current_pos += 1;
