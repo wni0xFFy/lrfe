@@ -52,6 +52,7 @@ const char* nodetype_string(node_type type){
 	for(int i = 0; i < sizeof(tbl) / sizeof(t); i++){
 		if(type == tbl[i].t) return tbl[i].s;
 	}
+	fprintf(stdout, "wt : %d\n", type);
 	return "sorry..";
 }
 

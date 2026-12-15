@@ -67,16 +67,19 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	*current_pos = tokens_size - 1;
 	//if we have no op it means that block is value
 	if(last_op == 255){
-		node.value = tokens[*current_pos].value;
-		node.type = VALUE;
+		if(tokens[*current_pos].type != NUM_LITERAL) strcpy(node.error_msg, "wrong expr!");
+		else {
+			node.value = tokens[*current_pos].value;
+			node.type = VALUE;
+		}
 		return node;
-	}
+	}		
 
 	node_t left = assembly_expression(tokens, &start_pos, last_op_index);
-	last_op_index += 1;
+	last_op_index += 1;	
 	node_t right = assembly_expression(tokens, &last_op_index, tokens_size);
 
-	((node_t*)node.childs.data)[0] = left;
+	((node_t*)node.childs.data)[0] = left;	
 	((node_t*)node.childs.data)[1] = right;
 	node.childs.size = 2;
 
