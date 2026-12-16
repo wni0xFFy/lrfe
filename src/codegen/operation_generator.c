@@ -43,7 +43,7 @@ instruction_t generate_mov_r64b(instruction_t* output, register_64_bit_t reg, ui
 }
 
 //r64m means memory address to 64-bit register
-instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, char* name){
+instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, char* name, int offset){
 	static uint8_t bytes[] = {
 		0x48, //x64
 		0x8D, //opcode
@@ -59,7 +59,10 @@ instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, reg
 	//dynamic
 	inst->instruction_size += 2;
 	inst->bytes[inst->instruction_size] |= reg << 3;
+	inst->bytes[inst->instruction_size + 1] = offset;
+	if(offset == 0){
 	inst->bytes[inst->instruction_size + 1] = define_stack_offset(vars, name);
+	}
 	inst->instruction_size += 2;
 	
 	return *inst;

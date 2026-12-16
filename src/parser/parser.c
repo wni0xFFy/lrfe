@@ -155,7 +155,7 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
 
 node_t parse_print(token_t* tokens, int* current_pos, int tokens_size){
 	node_t node = (node_t){
-		.childs = create_array(1, sizeof(node_t)),
+		.childs = create_array(2, sizeof(node_t)),
 		.type = PRINT_NODE,
 	};
 

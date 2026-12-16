@@ -8,8 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-
-instruction_t generate_var_creation(dynamic_array_t vars, node_t node);
+instruction_t generate_var_creation(dynamic_array_t vars, node_t node, int offset);
 instruction_t generate_if_prologue(dynamic_array_t vars, node_t node);
 instruction_t generate_print(dynamic_array_t vars, node_t node);
 
@@ -20,14 +19,15 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 			for(int i = 0; i < node.childs.size; i++){
 				gen_node(instructions, vars, ((node_t*)node.childs.data)[i]);
 			}
-		case BINARY_OPERATION:
-			//everything to rax and to other general reg
-		/*
-			like calculate everythung to 1 general reg
-		*/
-		break;
+			break;
 		case LET_NODE:
-			tmp_inst = generate_var_creation(*vars, node);
+			fprintf(stdout, "i'd make onlyfans..");
+			tmp_inst = generate_var_creation(*vars, node, 0);
+			push_instruction(instructions, tmp_inst);
+			break;
+		case PRINT_NODE:
+			fprintf(stdout, "insts %d\n\n", instructions->size);
+			tmp_inst = generate_print(*vars, node);
 			push_instruction(instructions, tmp_inst);
 			break;
 		// case IF_NODE:
@@ -40,22 +40,24 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 		// 	}
 		// 	*ptr_to_place = offset;
 		// 	break;
-		case PRINT_NODE:
-			tmp_inst = generate_print(*vars, node);
-			push_instruction(instructions, tmp_inst);
-			break;
 		default:
 			fprintf(stdout, "Node can't be compilated\n");
 	}
 	return tmp_inst.instruction_size;
 }
 
-instruction_t generate_var_creation(dynamic_array_t vars, node_t node){
+instruction_t generate_var_creation(dynamic_array_t vars, node_t node, int offset){
 	uint8_t* command = malloc(4);
 	command[0] = 0xC6; 
 	command[1] = 0b01000101; 
-	command[2] = define_stack_offset(vars, ((node_t*)node.childs.data)[0].name);
-	command[3] =  ((node_t*)node.childs.data)[1].value;
+	if(offset == 0){
+		command[2] = define_stack_offset(vars, ((node_t*)node.childs.data)[0].name);
+	}
+	else{
+		command[2] = offset;
+	}
+	command[3] = ((node_t*)node.childs.data)[1].value;
+	fprintf(stdout, "v : %d, %d", ((node_t*)node.childs.data)[1].value, define_stack_offset(vars, ((node_t*)node.childs.data)[0].name));
 	return (instruction_t){.bytes = command, .instruction_size = 4};
 }
 
@@ -94,29 +96,23 @@ instruction_t generate_print(dynamic_array_t vars, node_t node){
 		.bytes = malloc(256),
 		.instruction_size = 0
 	};
+	int offset = ((variable_t*)vars.data)[vars.size - 1].address_offset - 1;
 
 	((node_t*)node.childs.data)[1] = ((node_t*)node.childs.data)[0];
-	variable_t var = (variable_t){
-		.name = "print-special",
-		.name_size = 14,
-		.address_offset = 255,
-	};
-	push_variable(&vars, var);
-	instruction_t instr = generate_var_creation(vars, node);
+	instruction_t instr = generate_var_creation(vars, node, offset);
 	memcpy(inst.bytes, instr.bytes, instr.instruction_size);
 	inst.instruction_size += instr.instruction_size;
-	fprintf(stdout, "instrsize %d", instr.instruction_size);
 
 	uint8_t syscall_num[] = {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t output[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t lenght[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	generate_mov_r64b(&inst, RDI, &syscall_num[0]);
 	generate_mov_r64b(&inst, RAX, &output[0]);
-	generate_mov_r64b(&inst, RDI, &output[0]);
 	generate_mov_r64b(&inst, RDX, &lenght[0]);
 	
-	generate_lea_r64m(vars, &inst, RSI, "print-special");
+	generate_lea_r64m(vars, &inst, RSI, " ", offset);
 	generate_syscall(&inst);
+
 	return inst;
 }
 
