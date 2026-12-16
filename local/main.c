@@ -1,4 +1,8 @@
 int main(){
-    int a = 1;
-    int b = 2;
+    int x = 0;
+    if(1 + 2 == 4){
+        x = 1;
+    }
+
+    return x;
 }

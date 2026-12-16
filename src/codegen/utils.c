@@ -16,10 +16,10 @@ uint8_t str_to_num(char* str, int str_len){
 	return num;
 }
 
-uint8_t define_stack_offset(dynamic_array_t vars, token_t var){
+uint8_t define_stack_offset(dynamic_array_t vars, char* name){
 	variable_t* vrs = vars.data;
 	for(int i = 0; i < vars.size; i++){
-		if(vrs[i].name_size == var.str_view_lenght && memcmp(vrs[i].name, var.str_view, vrs[i].name_size) == 0)
+		if(vrs[i].name_size == strlen(name) && memcmp(vrs[i].name, name, vrs[i].name_size) == 0)
 			return vrs[i].address_offset;
 	}
 	

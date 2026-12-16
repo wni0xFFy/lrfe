@@ -5,15 +5,16 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 uint8_t give_adresses(dynamic_array_t* vars, node_t* root, uint8_t last_address_offset){
-	node_t* nds = root->child;
+	node_t* nds = root->childs.data;
 
-	for(int i = 0; i < root->child_count; i++){
-		if(nds[i].token.type == KEYWORD_VAR){
+	for(int i = 0; i < root->childs.size; i++){
+		if(nds[i].type == LET_NODE){
 			variable_t var = (variable_t){
-				.name = nds[i].args[0].str_view,
-				.name_size = nds[i].args[0].str_view_lenght,
+				.name = &((node_t*)(nds[i].childs.data))[0].name[0],
+				.name_size = strlen(((node_t*)(nds[i].childs.data))[0].name),
 				.address_offset = last_address_offset - 1,
 			};
 			last_address_offset -= 1;
@@ -22,7 +23,7 @@ uint8_t give_adresses(dynamic_array_t* vars, node_t* root, uint8_t last_address_
 				return 1;
 			}
 		}
-		if(nds[i].child_count > 0){
+		if(nds[i].childs.size > 0){
 			last_address_offset = give_adresses(vars, &nds[i], last_address_offset);
 		}
 	}

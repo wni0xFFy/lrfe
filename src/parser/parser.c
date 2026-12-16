@@ -178,7 +178,8 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 		.type = IDENTIFIER,
 	};
 	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
-
+	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
+	
 	*current_pos += 1;
 	if(tokens[*current_pos].type != ASSIGN){
 		strcpy(node.error_msg, "Expected '=' ");

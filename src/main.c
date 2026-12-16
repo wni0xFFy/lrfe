@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <parser.h>
 // #include <syntax.h>
-// #include <codegen.h>
+#include <codegen.h>
 #include <string.h>
 //#include <semantic.h>
 //#include <assembly.h>
@@ -72,6 +72,11 @@ int main(int argc, char* argv[]){
 	// }
 
 	root = nodes(tkens);
+	give_adresses(&vrs, &root, 0);
+	fprintf(stdout, "\n\nvrs cnt : %d", vrs.size);
+	uint8_t define_stack_offset(dynamic_array_t vars, char* name);
+	int i = define_stack_offset(vrs, ((node_t*)((node_t*)root.childs.data)[0].childs.data)[0].name);
+	fprintf(stdout, "offst : %d", i);
 	// for(int i = 0; i < root.child_count; i++){
 	// 	if(root.child[i].flags != 0) fprintf(stdout, "0");
 	// }
@@ -84,7 +89,7 @@ int main(int argc, char* argv[]){
 	//gen_inst(&arr,&st, &root.child[1]);
 
 	//fprintf(stdout, "\n%d, %d", arr.size, ((instruction*)arr.data)[arr.size - 1].args->str_view_lenght);
-	return 1;
+	//return 1;
 	// if(syntax_checker(&root)){
 	// 	fprintf(stdout, "Can't compile, errors.");
 	// 	return 1;
@@ -93,22 +98,21 @@ int main(int argc, char* argv[]){
 	// 		fprintf(stdout, "Semantic Errors.");
 	// }
 	// give_adresses(&vrs,&root,0);
-	// generate_init(&ins);
-
+	generate_init(&ins);
+	gen_node(&ins, &vrs, root);
 	// for(int i = 0; i < root.child_count; i++){
 	// 	gen_node(&ins,&vrs, root.child[i]);
 	// }
+	generate_exit(&ins);
 
-	// generate_exit(&ins);
-
-	// dynamic_array_t bytes = create_elf_bytes(ins);
+	dynamic_array_t bytes = create_elf_bytes(ins);
 
 	//work with fille
-	// cut_str(argv[1]);
-	// FILE* output = fopen(argv[1], "wb");
-	// uint8_t* bts = bytes.data;
-	// fwrite(bts, 1, bytes.size, output);
-	// fclose(output);
+	cut_str(argv[1]);
+	FILE* output = fopen(argv[1], "wb");
+	uint8_t* bts = bytes.data;
+	fwrite(bts, 1, bytes.size, output);
+	fclose(output);
 
 	//cleaning
 

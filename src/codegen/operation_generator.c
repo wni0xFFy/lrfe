@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 //rm - means from memory(variable) to r8 LEGACY
-instruction_t generate_mov_r8m(dynamic_array_t vars,register_8_bit_t reg, token_t var){
+instruction_t generate_mov_r8m(dynamic_array_t vars, register_8_bit_t reg, char* name){
 	static uint8_t bytes[] = {
 		0x8A, // opcode
 		0b01000101, //modr/m
@@ -16,7 +16,7 @@ instruction_t generate_mov_r8m(dynamic_array_t vars,register_8_bit_t reg, token_
 	instruction_t inst = (instruction_t){.bytes = malloc(3), .instruction_size = 3};
 	memcpy(inst.bytes, bytes, 3);
 	inst.bytes[1] |= reg << 3;
-	inst.bytes[2] = define_stack_offset(vars, var);
+	inst.bytes[2] = define_stack_offset(vars, name);
 	return inst;
 }
 
@@ -43,7 +43,7 @@ instruction_t generate_mov_r64b(instruction_t* output, register_64_bit_t reg, ui
 }
 
 //r64m means memory address to 64-bit register
-instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, token_t var){
+instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, char* name){
 	static uint8_t bytes[] = {
 		0x48, //x64
 		0x8D, //opcode
@@ -59,7 +59,7 @@ instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, reg
 	//dynamic
 	inst->instruction_size += 2;
 	inst->bytes[inst->instruction_size] |= reg << 3;
-	inst->bytes[inst->instruction_size + 1] = define_stack_offset(vars, var);
+	inst->bytes[inst->instruction_size + 1] = define_stack_offset(vars, name);
 	inst->instruction_size += 2;
 	
 	return *inst;
