@@ -98,11 +98,15 @@ instruction_t generate_print(dynamic_array_t vars, node_t node){
 	};
 	int offset = ((variable_t*)vars.data)[vars.size - 1].address_offset - 1;
 
-	((node_t*)node.childs.data)[1] = ((node_t*)node.childs.data)[0];
-	instruction_t instr = generate_var_creation(vars, node, offset);
-	memcpy(inst.bytes, instr.bytes, instr.instruction_size);
-	inst.instruction_size += instr.instruction_size;
-
+	if(((node_t*)node.childs.data)[0].type == IDENTIFIER){
+		offset = define_stack_offset(vars, ((node_t*)node.childs.data)[0].name);
+	}
+	else{
+		((node_t*)node.childs.data)[1] = ((node_t*)node.childs.data)[0];
+		instruction_t instr = generate_var_creation(vars, node, offset);
+		memcpy(inst.bytes, instr.bytes, instr.instruction_size);
+		inst.instruction_size += instr.instruction_size;
+	}
 	uint8_t syscall_num[] = {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t output[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t lenght[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};

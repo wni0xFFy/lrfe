@@ -1,8 +1,2 @@
-let y = 1
-let xk = 3
-let dj = 4
-let djfj = 5
-let 4jj4 = 6
-
-print 89
-print 59
+let y = 88 + 1
+print y 

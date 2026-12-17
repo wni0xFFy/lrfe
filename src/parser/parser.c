@@ -67,10 +67,17 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	*current_pos = tokens_size - 1;
 	//if we have no op it means that block is value
 	if(last_op == 255){
-		if(tokens[*current_pos].type != NUM_LITERAL) strcpy(node.error_msg, "wrong expr!");
-		else {
-			node.value = tokens[*current_pos].value;
-			node.type = VALUE;
+		switch(tokens[*current_pos].type){
+			case NUM_LITERAL:
+				node.type = VALUE;
+				node.value = tokens[*current_pos].value;
+				break;
+			case VARIABLE:
+				node.type = IDENTIFIER;
+				memcpy(node.name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
+				break;
+			default:
+				strcpy(node.error_msg, "wrong expr!");
 		}
 		return node;
 	}		
