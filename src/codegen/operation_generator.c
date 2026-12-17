@@ -98,3 +98,27 @@ instruction_t generate_mov_r64r64(instruction_t* output,register_64_bit_t src, r
 	inst->bytes[inst->instruction_size - 1] = (0b11000000 | (src << 3)) | dest;
 	return *inst;
 }
+
+instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, uint8_t* value){
+	//static data
+	instruction_t* inst = output;
+	if(output == NULL) inst = &((instruction_t){.bytes = malloc(5), .instruction_size = 0});
+
+	//dynamic data
+	inst->bytes[inst->instruction_size] = 0xB8 + reg;
+	inst->instruction_size += 1;
+
+	memcpy(&inst->bytes[inst->instruction_size], value, 4);
+	inst->instruction_size += 4;
+	return *inst;
+}
+
+instruction_t gen_add_to_eax(uint8_t* value){
+	instruction_t inst = ((instruction_t){.bytes = malloc(5), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x05;
+	inst.instruction_size += 1;
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
+
+	return inst;
+}

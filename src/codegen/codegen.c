@@ -8,9 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-instruction_t generate_var_creation(dynamic_array_t vars, node_t node, int offset);
+instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset);
 instruction_t generate_if_prologue(dynamic_array_t vars, node_t node);
-instruction_t generate_print(dynamic_array_t vars, node_t node);
+instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
+instruction_t generate_expression(dynamic_array_t* instructions, node_t node);
 
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
 	instruction_t tmp_inst = {0};
@@ -22,12 +23,12 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 			break;
 		case LET_NODE:
 			fprintf(stdout, "i'd make onlyfans..");
-			tmp_inst = generate_var_creation(*vars, node, 0);
+			tmp_inst = generate_var_creation(instructions,*vars, node, 0);
 			push_instruction(instructions, tmp_inst);
 			break;
 		case PRINT_NODE:
 			fprintf(stdout, "insts %d\n\n", instructions->size);
-			tmp_inst = generate_print(*vars, node);
+			tmp_inst = generate_print(instructions, *vars, node);
 			push_instruction(instructions, tmp_inst);
 			break;
 		// case IF_NODE:
@@ -45,20 +46,22 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 	}
 	return tmp_inst.instruction_size;
 }
-
-instruction_t generate_var_creation(dynamic_array_t vars, node_t node, int offset){
-	uint8_t* command = malloc(4);
-	command[0] = 0xC6; 
-	command[1] = 0b01000101; 
+//rewrite it into 32bit regs.
+instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset){
+	uint8_t* command = malloc(2);
+	command[0] = 0x89; 
+	command[1] = 0b01000101; //mod r/m
+	
 	if(offset == 0){
 		command[2] = define_stack_offset(vars, ((node_t*)node.childs.data)[0].name);
 	}
 	else{
 		command[2] = offset;
 	}
-	command[3] = ((node_t*)node.childs.data)[1].value;
+
+	generate_expression(instructions, ((node_t*)node.childs.data)[1]);
 	fprintf(stdout, "v : %d, %d", ((node_t*)node.childs.data)[1].value, define_stack_offset(vars, ((node_t*)node.childs.data)[0].name));
-	return (instruction_t){.bytes = command, .instruction_size = 4};
+	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
 
 // instruction_t generate_if_prologue(dynamic_array_t vars, node_t node){
@@ -91,7 +94,7 @@ instruction_t generate_var_creation(dynamic_array_t vars, node_t node, int offse
 // 	return generated_if;
 // }
 
-instruction_t generate_print(dynamic_array_t vars, node_t node){
+instruction_t generate_print(dynamic_array_t* instructions,dynamic_array_t vars, node_t node){
 	instruction_t inst = {
 		.bytes = malloc(256),
 		.instruction_size = 0
@@ -103,10 +106,11 @@ instruction_t generate_print(dynamic_array_t vars, node_t node){
 	}
 	else{
 		((node_t*)node.childs.data)[1] = ((node_t*)node.childs.data)[0];
-		instruction_t instr = generate_var_creation(vars, node, offset);
+		instruction_t instr = generate_var_creation(instructions,vars, node, offset);
 		memcpy(inst.bytes, instr.bytes, instr.instruction_size);
 		inst.instruction_size += instr.instruction_size;
 	}
+
 	uint8_t syscall_num[] = {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t output[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
 	uint8_t lenght[] =      {0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
@@ -132,4 +136,30 @@ uint8_t generate_exit(dynamic_array_t* instructions){
 	push_instruction(instructions,generate_mov_r64b(NULL, RDI, &retcode[0]));
 	push_instruction(instructions,generate_syscall(NULL));
 	return 0;
+}
+
+instruction_t generate_expression(dynamic_array_t* instructions, node_t node){
+	if(node.type != BINARY_OPERATION){
+		fprintf(stdout, "val");
+		return (instruction_t){0};
+	}
+	switch(node.op){
+		case ADD_OPT:
+			fprintf(stdout, "add\n");
+			uint8_t arr[] = {
+				((node_t*)node.childs.data)[0].value, 0, 0, 0,
+			};
+			uint8_t _arr[] = {
+				((node_t*)node.childs.data)[1].value, 0, 0, 0,
+			};
+			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &arr[0]));
+			push_instruction(instructions, gen_add_to_eax(&_arr[0]));
+			break;
+		case SUB_OPT:
+			fprintf(stdout, "sub\n");
+			break;
+		default:
+			fprintf(stdout, "unknown op\n");
+	}
+	return (instruction_t){0};
 }

@@ -27,6 +27,17 @@ typedef enum{
 } register_16_bit_t;
 
 typedef enum{
+	EAX,
+	ECX,
+	EDX,
+	EBX,
+	ESP,
+	EBP,
+	ESI,
+	EDI,
+} register_32_bit_t;
+
+typedef enum{
 	RAX,
 	RCX,
 	RDX,
@@ -48,8 +59,10 @@ uint8_t define_stack_offset(dynamic_array_t vars, char* name);
 uint8_t push_instruction(dynamic_array_t* arr, instruction_t inst);
 uint8_t push_variable(dynamic_array_t* arr, variable_t var);
 
+instruction_t gen_add_to_eax(uint8_t* value);
 instruction_t generate_mov_r8m(dynamic_array_t vars, register_8_bit_t reg, char* name);
 instruction_t generate_mov_r64b(instruction_t* output, register_64_bit_t reg, uint8_t* value);
 instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, char* name, int offset);
 instruction_t generate_syscall(instruction_t* output);
 instruction_t generate_mov_r64r64(instruction_t* output,register_64_bit_t src, register_64_bit_t dest);
+instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, uint8_t* value);
