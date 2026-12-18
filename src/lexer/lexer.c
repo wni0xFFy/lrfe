@@ -24,7 +24,16 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 	for(unsigned long i = 0; i < file_size; i++){
 		if(input[i] == '\n' || input[i] == ' '){
 			token_t tok = {0};
+
 			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start);
+			
+			if(tk == COMMENT){
+				while(i < file_size && input[i] != '\n'){i++;}
+				i++;
+				last_token_start = input + i;
+				continue;
+			}
+
 			if(push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value)){
 					delete_array(*arr);
 					free(arr);
@@ -71,6 +80,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		(struct table){.str = ">", .tp = OPERATOR_GREATER},
 		(struct table){.str = "==", .tp = OPERATOR_EQUAL},
 		(struct table){.str = "=", .tp = ASSIGN},
+		(struct table){.str = "#", .tp = COMMENT},	
 	};
 
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){
