@@ -9,7 +9,7 @@
 #include <string.h>
 
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset);
-instruction_t generate_if_prologue(dynamic_array_t vars, node_t node);
+instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
 uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node);
 
@@ -29,16 +29,16 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 			tmp_inst = generate_print(instructions, *vars, node);
 			push_instruction(instructions, tmp_inst);
 			break;
-		// case IF_NODE:
-		// 	tmp_inst = generate_if_prologue(*vars, node);
-		// 	push_instruction(instructions, tmp_inst);
-		// 	uint8_t* ptr_to_place = &(((instruction_t*)instructions->data)[instructions->size - 1].bytes[((instruction_t*)instructions->data)[instructions->size - 1].instruction_size - 1]);
-		// 	uint8_t offset = 0;
-		// 	for(int i = 0; i < node.child_count; i++){
-		// 		offset += gen_node(instructions, vars, node.child[i]);
-		// 	}
-		// 	*ptr_to_place = offset;
-		// 	break;
+		case IF_NODE:
+		 	generate_if_prologue(instructions, vars, node);
+			// push_instruction(instructions, tmp_inst);
+			// uint8_t* ptr_to_place = &(((instruction_t*)instructions->data)[instructions->size - 1].bytes[((instruction_t*)instructions->data)[instructions->size - 1].instruction_size - 1]);
+			// uint8_t offset = 0;
+			// for(int i = 0; i < node.child_count; i++){
+			// 	offset += gen_node(instructions, vars, node.child[i]);
+			// }
+			// *ptr_to_place = offset;
+			break;
 		default:
 			fprintf(stdout, "Node can't be compilated\n");
 	}
@@ -61,35 +61,38 @@ instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array
 	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
 
-// instruction_t generate_if_prologue(dynamic_array_t vars, node_t node){
-// 	instruction_t generated_if = generate_mov_r8m(vars, AL, node.args[0]);
-// 	instruction_t tmp_instruction = generate_mov_r8m(vars, AH, node.args[2]);
+instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
+	uint8_t value[] = {0,0,0,0};
+	generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
+	instruction_t jump = gen_jne(255);
 
-// 	generated_if.bytes = realloc(generated_if.bytes, generated_if.instruction_size + tmp_instruction.instruction_size + 4);
-// 	memcpy(generated_if.bytes + generated_if.instruction_size, tmp_instruction.bytes, tmp_instruction.instruction_size);
-// 	generated_if.instruction_size += tmp_instruction.instruction_size;
+	int before = count_instructions(instructions);
+	gen_node(instructions, vars, ((node_t*)node.childs.data)[1]);
+	int size = count_instructions(instructions) - before;
+	jump.bytes[1] = size;
+	push_instruction(instructions, jump);
+	// memcpy(generated_if.bytes + generated_if.instruction_size, tmp_instruction.bytes, tmp_instruction.instruction_size);
+	// generated_if.instruction_size += tmp_instruction.instruction_size;
 
-// 	generated_if.bytes[generated_if.instruction_size] = 0x38; //CMP opcode
-// 	generated_if.bytes[generated_if.instruction_size + 1] = 0xE0; //modr/m for cmp(means that we compare al and ah 8 bit registers)
-// 	generated_if.bytes[generated_if.instruction_size + 2] = 0x75; //JNE opcode
-// 	generated_if.bytes[generated_if.instruction_size + 3] = 0xFF; //placeholder for JNE
-// 	generated_if.instruction_size += 4;
+	// generated_if.bytes[generated_if.instruction_size] = 0x38; //CMP opcode
+	// generated_if.bytes[generated_if.instruction_size + 1] = 0xE0; //modr/m for cmp(means that we compare al and ah 8 bit registers)
+	// generated_if.bytes[generated_if.instruction_size + 2] = 0x75; //JNE opcode
+	// generated_if.bytes[generated_if.instruction_size + 3] = 0xFF; //placeholder for JNE
+	// generated_if.instruction_size += 4;
 
-// 	/*
-// 		---'if' part should be like this--
-// 		push rax 
+	/*
+		---'if' part should be like this--
 
-// 		mov ah, [rbp - offset]
-// 		mov al, [rbp - offset-2]
-// 		cmp ah, al # 0x38 0b11100000 
+		calculate_expression
+		cmp eax, 0 # 0x38 0b11100000 
 
-// 		pop rax
-// 		jne brk
-// 		--PART WITH CHILD NODES--
-// 		brk:
-// 	*/
-// 	return generated_if;
-// }
+		jne brk
+		--PART WITH CHILD NODES--
+		brk:
+	*/
+	//return generated_if;
+}
 
 instruction_t generate_print(dynamic_array_t* instructions,dynamic_array_t vars, node_t node){
 	instruction_t inst = {
@@ -181,6 +184,27 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 			break;
 		case MUL_OPT:
 			fprintf(stdout, "mul\n");
+			break;
+		case EQUAL_OPT:
+			fprintf(stdout, "equal\n");
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+
+			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		
+				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
+				push_instruction(instructions, gen_sub_eax32m(&value[0]));
+			}
+			else{
+				value[0] = ((node_t*)node.childs.data)[1].value;
+				push_instruction(instructions, gen_sub_eax32b(&value[0]));
+			}
+			/* this stuff is cool, but i'll do it later */
+			// value[0] = 0;
+			// push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
+			// value[0] = 1;
+			// push_instruction(instructions, generate_mov_r32b(NULL, EAX, &value[0]));
+			// push_instruction(instructions, gen_jne(5));
+			// value[0] = 0;
+			// push_instruction(instructions, generate_mov_r32b(NULL, EAX, &value[0]));
 			break;
 		default:
 			fprintf(stdout, "unknown op\n");

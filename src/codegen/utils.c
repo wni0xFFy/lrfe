@@ -39,3 +39,12 @@ uint8_t push_variable(dynamic_array_t* arr, variable_t var){
 	arr->size += 1;
 	return 0;
 }
+
+int count_instructions(dynamic_array_t* insts){
+	int cntr = 0;
+	instruction_t* ist = insts->data;
+	for(int i = 0; i < insts->size; i++){
+		cntr += ist[i].instruction_size;
+	}
+	return cntr;
+}

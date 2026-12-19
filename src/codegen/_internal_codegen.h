@@ -58,16 +58,21 @@ uint8_t str_to_num(char* str, int str_len);
 uint8_t define_stack_offset(dynamic_array_t vars, char* name);
 uint8_t push_instruction(dynamic_array_t* arr, instruction_t inst);
 uint8_t push_variable(dynamic_array_t* arr, variable_t var);
-
+int count_instructions(dynamic_array_t* insts);
+	
 instruction_t gen_sub_eax32b(uint8_t* value);
 instruction_t gen_add_to_eax32b(uint8_t* value);
 instruction_t gen_sub_eax32m(uint8_t* offset);
 instruction_t gen_add_eax32m(uint8_t* offset);
 
+instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, uint8_t* value);
 instruction_t generate_mov_r32m(instruction_t* output, register_32_bit_t reg, uint8_t* offset);
+instruction_t gen_cmp_r32b(register_32_bit_t reg, uint8_t* value);
+
 instruction_t generate_mov_r8m(dynamic_array_t vars, register_8_bit_t reg, char* name);
 instruction_t generate_mov_r64b(instruction_t* output, register_64_bit_t reg, uint8_t* value);
 instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, register_64_bit_t reg, char* name, int offset);
-instruction_t generate_syscall(instruction_t* output);
 instruction_t generate_mov_r64r64(instruction_t* output,register_64_bit_t src, register_64_bit_t dest);
-instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, uint8_t* value);
+
+instruction_t generate_syscall(instruction_t* output);
+instruction_t gen_jne(uint8_t offset);

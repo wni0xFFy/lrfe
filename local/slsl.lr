@@ -1,4 +1,7 @@
-let z = 78
-let u = 78 == 1
+let y = 48
+let x = 48
+if x == y {
+    print y
+}
 
-print u
+print x

@@ -175,3 +175,27 @@ instruction_t generate_mov_r32m(instruction_t* output, register_32_bit_t reg, ui
 	inst->instruction_size += 1;
 	return *inst;
 }
+
+instruction_t gen_cmp_r32b(register_32_bit_t reg, uint8_t* value){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1 + 4), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x81;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = 0b11111000 | reg;
+	inst.instruction_size += 1;
+	
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
+	return inst;
+}
+
+instruction_t gen_jne(uint8_t offset){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
+
+	inst.bytes[inst.instruction_size] = 0x75;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = offset;
+	inst.instruction_size += 1;
+	return inst;
+}
