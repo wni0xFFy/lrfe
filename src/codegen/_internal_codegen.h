@@ -76,3 +76,4 @@ instruction_t generate_mov_r64r64(instruction_t* output,register_64_bit_t src, r
 
 instruction_t generate_syscall(instruction_t* output);
 instruction_t gen_jne(uint8_t offset);
+instruction_t gen_je(uint8_t offset);

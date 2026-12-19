@@ -1,7 +1,5 @@
-let y = 48
-let x = 48
-if x == y {
-    print y
-}
+let x = 1
 
-print x
+while x == 1 {
+    print 48
+}

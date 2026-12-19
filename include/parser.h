@@ -6,6 +6,7 @@ typedef enum node_type{
 	LET_NODE = 1,
 	IF_NODE,
 	PRINT_NODE,
+	WHILE_NODE,
 	BINARY_OPERATION,
 	VALUE,
 	IDENTIFIER,

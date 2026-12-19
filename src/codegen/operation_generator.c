@@ -4,6 +4,8 @@
 #include <codegen.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
+
 //rm - means from memory(variable) to r8 LEGACY
 instruction_t generate_mov_r8m(dynamic_array_t vars, register_8_bit_t reg, char* name){
 	static uint8_t bytes[] = {
@@ -61,7 +63,7 @@ instruction_t generate_lea_r64m(dynamic_array_t vars, instruction_t* output, reg
 	inst->bytes[inst->instruction_size] |= reg << 3;
 	inst->bytes[inst->instruction_size + 1] = offset;
 	if(offset == 0){
-	inst->bytes[inst->instruction_size + 1] = define_stack_offset(vars, name);
+		inst->bytes[inst->instruction_size + 1] = define_stack_offset(vars, name);
 	}
 	inst->instruction_size += 2;
 	
@@ -191,8 +193,18 @@ instruction_t gen_cmp_r32b(register_32_bit_t reg, uint8_t* value){
 
 instruction_t gen_jne(uint8_t offset){
 	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
-
 	inst.bytes[inst.instruction_size] = 0x75;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = offset;
+	inst.instruction_size += 1;
+	return inst;
+}
+
+instruction_t gen_je(uint8_t offset){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
+
+	inst.bytes[inst.instruction_size] = 0x74;
 	inst.instruction_size += 1;
 
 	inst.bytes[inst.instruction_size] = offset;

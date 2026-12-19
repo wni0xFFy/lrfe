@@ -9,6 +9,7 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size);
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
+node_t parse_while(token_t* tokens, int* current_pos, int tokens_size);
 
 node_t nodes(dynamic_array_t* tokens){
 	int current_pos = 0;
@@ -107,7 +108,9 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 		case KEYWORD_PRINT:
 			node = parse_print(tokens, current_pos, tokens_size);
 		break;
-
+		case KEYWORD_WHILE:
+			node = parse_while(tokens, current_pos, tokens_size);
+		break;
 		case OPEN_CODE_BLOCK:
 			*current_pos += 1;
 			node = (node_t){
@@ -157,6 +160,12 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
 
 	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
 	node.childs.size += 1;
+	return node;
+}
+
+node_t parse_while(token_t* tokens, int* current_pos, int tokens_size){
+	node_t node = parse_if(tokens, current_pos, tokens_size);
+	node.type = WHILE_NODE;
 	return node;
 }
 

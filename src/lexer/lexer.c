@@ -69,6 +69,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 	struct table tokens_table[] = {
 		(struct table){.str = "let", .tp = KEYWORD_VAR},
 		(struct table){.str = "print", .tp = KEYWORD_PRINT},
+		(struct table){.str = "while", .tp = KEYWORD_WHILE},
 		(struct table){.str = "if", .tp = KEYWORD_IF}, 
 		(struct table){.str = "}", .tp = CLOSE_CODE_BLOCK},
 		(struct table){.str = "{", .tp = OPEN_CODE_BLOCK},

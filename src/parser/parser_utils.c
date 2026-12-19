@@ -39,14 +39,15 @@ const char* nodetype_string(node_type type){
 	} t;
 
 	static const t tbl[] = {
-		(t){.s = "let", .t = 1},
-		(t){.s = "if", .t = 2},
-		(t){.s = "print", .t = 3},
-		(t){.s = "binop", .t = 4},
-		(t){.s = "val", .t = 5},
-		(t){.s = "identifier", .t = 6},
-		(t){.s = "codeblock", .t = 7},
-		(t){.s = "und", .t = 8},
+		(t){.s = "let", .t = LET_NODE},
+		(t){.s = "if", .t = IF_NODE},
+		(t){.s = "print", .t = PRINT_NODE},
+		(t){.s = "binop", .t = BINARY_OPERATION},
+		(t){.s = "val", .t = VALUE},
+		(t){.s = "identifier", .t = IDENTIFIER},
+		(t){.s = "codeblock", .t = CODEBLOCK_NODE},
+		(t){.s = "while", .t = WHILE_NODE},
+		(t){.s = "und", .t = UNDEFINED_NODE},
 	};
 
 	for(int i = 0; i < sizeof(tbl) / sizeof(t); i++){

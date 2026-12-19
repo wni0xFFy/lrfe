@@ -3,6 +3,7 @@
 #include <codegen.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 //check docs on https://en.wikipedia.org/wiki/Executable_and_Linkable_Format
 const uint8_t BASE_ELF_SHIT[] = {
@@ -42,6 +43,7 @@ dynamic_array_t create_elf_bytes(dynamic_array_t instructions){
     output[104] += executable_size;
     output += 120;
     for(int i = 0; i < instructions.size; i++){
+        fprintf(stderr, "curent_elf : %d\n", i);
         memcpy(output, instrs[i].bytes, instrs[i].instruction_size);
         output += instrs[i].instruction_size;
     }
