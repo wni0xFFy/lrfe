@@ -12,12 +12,12 @@ uint8_t give_adresses(dynamic_array_t* vars, node_t* root, uint8_t last_address_
 
 	for(int i = 0; i < root->childs.size; i++){
 		if(nds[i].type == LET_NODE){
+			last_address_offset -= 32;
 			variable_t var = (variable_t){
 				.name = &((node_t*)(nds[i].childs.data))[0].name[0],
 				.name_size = strlen(((node_t*)(nds[i].childs.data))[0].name),
-				.address_offset = last_address_offset - 1,
+				.address_offset = last_address_offset,
 			};
-			last_address_offset -= 1;
 			if(push_variable(vars, var) == 1){
 				fprintf(stdout,"damn wha?");
 				return 1;

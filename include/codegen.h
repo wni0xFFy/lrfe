@@ -5,7 +5,7 @@
 #include <parser.h>
 
 typedef struct{
-	uint8_t* bytes;
+	int8_t* bytes;
 	uint8_t instruction_size;
 } instruction_t;
 

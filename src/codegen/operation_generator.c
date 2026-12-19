@@ -113,12 +113,45 @@ instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, ui
 	return *inst;
 }
 
-instruction_t gen_add_to_eax(uint8_t* value){
+instruction_t gen_add_to_eax32b(uint8_t* value){
 	instruction_t inst = ((instruction_t){.bytes = malloc(5), .instruction_size = 0});
 	inst.bytes[inst.instruction_size] = 0x05;
 	inst.instruction_size += 1;
 	memcpy(inst.bytes + inst.instruction_size, value, 4);
 	inst.instruction_size += 4;
 
+	return inst;
+}
+
+instruction_t gen_sub_eax32b(uint8_t* value){
+	instruction_t inst = ((instruction_t){.bytes = malloc(5), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x2D;
+	inst.instruction_size += 1;
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
+
+	return inst;
+}
+
+instruction_t gen_add_to_eax32m(uint8_t* value){
+	instruction_t inst = ((instruction_t){.bytes = malloc(5), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x05;
+	inst.instruction_size += 1;
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
+
+	return inst;
+}
+
+instruction_t gen_sub_eax32m(uint8_t* offset){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1 + 4), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x2B;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = 0x45;//0b10000101;
+	inst.instruction_size += 1;
+	inst.bytes[inst.instruction_size] = offset[0];
+	inst.instruction_size += 1;
+	
 	return inst;
 }

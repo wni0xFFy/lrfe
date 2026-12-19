@@ -1,0 +1,8 @@
+let x = 2
+let y = 70 - x
+print y 
+
+let z = 1   
+let u = 70 - z
+
+print u

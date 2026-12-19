@@ -11,7 +11,7 @@
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset);
 instruction_t generate_if_prologue(dynamic_array_t vars, node_t node);
 instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
-instruction_t generate_expression(dynamic_array_t* instructions, node_t node);
+uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node);
 
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
 	instruction_t tmp_inst = {0};
@@ -22,12 +22,10 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 			}
 			break;
 		case LET_NODE:
-			fprintf(stdout, "i'd make onlyfans..");
 			tmp_inst = generate_var_creation(instructions,*vars, node, 0);
 			push_instruction(instructions, tmp_inst);
 			break;
 		case PRINT_NODE:
-			fprintf(stdout, "insts %d\n\n", instructions->size);
 			tmp_inst = generate_print(instructions, *vars, node);
 			push_instruction(instructions, tmp_inst);
 			break;
@@ -48,18 +46,17 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 }
 //rewrite it into 32bit regs.
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset){
-	uint8_t* command = malloc(2);
+	uint8_t* command = malloc(10);
 	command[0] = 0x89; 
 	command[1] = 0b01000101; //mod r/m
-	
+
 	if(offset == 0){
 		command[2] = define_stack_offset(vars, ((node_t*)node.childs.data)[0].name);
 	}
 	else{
 		command[2] = offset;
 	}
-
-	generate_expression(instructions, ((node_t*)node.childs.data)[1]);
+	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[1]);
 	fprintf(stdout, "v : %d, %d", ((node_t*)node.childs.data)[1].value, define_stack_offset(vars, ((node_t*)node.childs.data)[0].name));
 	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
@@ -138,28 +135,46 @@ uint8_t generate_exit(dynamic_array_t* instructions){
 	return 0;
 }
 
-instruction_t generate_expression(dynamic_array_t* instructions, node_t node){
+uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node){
+	uint8_t value[] = {
+		0, 0, 0, 0,
+	};
+
 	if(node.type != BINARY_OPERATION){
-		fprintf(stdout, "val");
-		return (instruction_t){0};
+		value[0] = node.value;
+		push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
+		return NULL;
 	}
+
 	switch(node.op){
 		case ADD_OPT:
 			fprintf(stdout, "add\n");
-			uint8_t arr[] = {
-				((node_t*)node.childs.data)[0].value, 0, 0, 0,
-			};
-			uint8_t _arr[] = {
-				((node_t*)node.childs.data)[1].value, 0, 0, 0,
-			};
-			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &arr[0]));
-			push_instruction(instructions, gen_add_to_eax(&_arr[0]));
+			value[0] = ((node_t*)node.childs.data)[0].value;
+			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
+			
+			value[0] = ((node_t*)node.childs.data)[1].value;
+			push_instruction(instructions, gen_add_to_eax32b(&value[0]));
 			break;
 		case SUB_OPT:
 			fprintf(stdout, "sub\n");
+			value[0] = ((node_t*)node.childs.data)[0].value;
+			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
+
+			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){
+				int offst = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
+				value[0] = offst;
+				push_instruction(instructions, gen_sub_eax32m(&value[0]));
+			}
+			else{
+				value[0] = ((node_t*)node.childs.data)[1].value;
+				push_instruction(instructions, gen_sub_eax32b(&value[0]));
+			}
+			break;
+		case MUL_OPT:
+			fprintf(stdout, "mul\n");
 			break;
 		default:
 			fprintf(stdout, "unknown op\n");
 	}
-	return (instruction_t){0};
+	return NULL;
 }
