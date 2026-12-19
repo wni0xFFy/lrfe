@@ -141,28 +141,37 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 	};
 
 	if(node.type != BINARY_OPERATION){
-		value[0] = node.value;
-		push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
+		if(node.type == IDENTIFIER){
+			value[0] = define_stack_offset(*vars, node.name);
+			push_instruction(instructions, generate_mov_r32m(NULL, EAX, &value[0]));
+		}
+		else{
+			value[0] = node.value;
+			push_instruction(instructions, generate_mov_r32b(NULL, EAX, &value[0]));
+		}
 		return NULL;
 	}
 
 	switch(node.op){
 		case ADD_OPT:
 			fprintf(stdout, "add\n");
-			value[0] = ((node_t*)node.childs.data)[0].value;
-			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
-			
-			value[0] = ((node_t*)node.childs.data)[1].value;
-			push_instruction(instructions, gen_add_to_eax32b(&value[0]));
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+
+			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){
+				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
+				push_instruction(instructions, gen_add_eax32m(&value[0]));
+			}
+			else{
+				value[0] = ((node_t*)node.childs.data)[1].value;
+				push_instruction(instructions, gen_add_to_eax32b(&value[0]));
+			}
 			break;
 		case SUB_OPT:
 			fprintf(stdout, "sub\n");
-			value[0] = ((node_t*)node.childs.data)[0].value;
-			push_instruction(instructions, generate_mov_r32b(NULL,EAX, &value[0]));
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
-			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){
-				int offst = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
-				value[0] = offst;
+			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		
+				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
 				push_instruction(instructions, gen_sub_eax32m(&value[0]));
 			}
 			else{
@@ -177,4 +186,4 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 			fprintf(stdout, "unknown op\n");
 	}
 	return NULL;
-}
+} 
