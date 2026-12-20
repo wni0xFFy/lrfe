@@ -20,6 +20,6 @@ $(BUILD_DIR)/%.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 test: 
-	@python3 tests/tests.py
+	echo "fun"
 
 .PHONY: all

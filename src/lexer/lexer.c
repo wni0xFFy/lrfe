@@ -59,8 +59,6 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 
 
 token_type identify_token_type(token_t* tok, char* str, unsigned long len){
-	if(str[0] == '@') return FUNCTION;
-	
 	struct table{
 		char* str;
 		token_type tp;
