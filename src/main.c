@@ -5,7 +5,7 @@
 // #include <syntax.h>
 #include <codegen.h>
 #include <string.h>
-//#include <semantic.h>
+#include <semantic.h>
 //#include <assembly.h>
 
 typedef enum{
@@ -94,9 +94,7 @@ int main(int argc, char* argv[]){
 	// 	fprintf(stdout, "Can't compile, errors.");
 	// 	return 1;
 	// }
-	// if(semantic_check(&root)){	
-	// 		fprintf(stdout, "Semantic Errors.");
-	// }
+	semantic_check(&root);
 	// give_adresses(&vrs,&root,0);
 	generate_init(&ins);
 	gen_node(&ins, &vrs, root);

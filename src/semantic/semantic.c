@@ -2,120 +2,120 @@
 #include <coreutils.h>
 #include <parser.h>
 #include <stdlib.h>
-#include <string.h>
 #include <stdio.h>
-
-typedef struct{
-    node_t node;
-    dynamic_array_t scope; //i think it will be like context
-} scoped_node_t;
+#include <string.h>
 
 typedef struct{
     char* name;
-    int name_lenght;
-} variable_t;
+    node_t creator;
+} identifier_scope;
 
 int semantic_check_node(node_t node, dynamic_array_t* vars);
-int create_symbol_table(dynamic_array_t* scoped_nodes, node_t node, scoped_node_t* parent);
+int create_symbol_table(dynamic_array_t* symbols, node_t root);
 
-uint8_t push_var(dynamic_array_t* vars, token_t var);
-scoped_node_t push_scoped_node(dynamic_array_t* scoped_nodes, node_t node, dynamic_array_t* scope);
-variable_t* check_var(dynamic_array_t vars, token_t var);
+node_t* collector(node_t* root, dynamic_array_t* symbols, dynamic_array_t* vars);
+node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations);
+
+uint8_t push_identifier_scope(dynamic_array_t* symbols, identifier_scope symbol);
+uint8_t push_identifier(dynamic_array_t* ids, node_t id);
+uint8_t check_var(dynamic_array_t vars, token_t var);
+uint8_t find_in_tree(node_t src, node_t value);
 
 int semantic_check(node_t* root){
-    int err_cnt = 0;
-
-    dynamic_array_t vars = create_array(256, sizeof(scoped_node_t));
-
-    create_symbol_table(&vars, *root, NULL); 
-    scoped_node_t* scps = vars.data;
-
-    //starts from 1 because the 0 is root node which doesn't have any code
-    for(int i = 1; i < vars.size; i++){
-        if(semantic_check_node(scps[i].node, &scps[i].scope)) err_cnt++;
+    dynamic_array_t symbols = create_array(16, sizeof(identifier_scope));
+    dynamic_array_t vars = create_array(16, sizeof(node_t));
+    create_symbol_table(&symbols, *root);
+    for(int i = 0; i < symbols.size; i++){
+        char* name = ((identifier_scope*)symbols.data)[i].name;
+        node_t* creator = &((identifier_scope*)symbols.data)[i].creator;
+        fprintf(stdout, "[SEMANTIC] CREATED IDENTIFIER : %s from creator with type %s\n", name, nodetype_string(creator->type));
     }
 
-    delete_array(vars);
-    return err_cnt;
-}
-
-int semantic_check_node(node_t node, dynamic_array_t* vars){
-    int errcunt = 0;
-    if(node.token.type == KEYWORD_IF && node.child_count <= 0){
-            fprintf(stdout, "WARN: Empty if block\n");
+    collector(root, &symbols,&vars);
+    for(int i = 0; i < vars.size; i++){
+        char* name = ((node_t*)vars.data)[i].name;
+        fprintf(stdout, "[SEMANTIC] FOUND IDENTIFIER : %s\n", name);
     }
-    for(int i = 0; i < node.args_count; i++){
-        if(node.args[i].type == VARIABLE && check_var(*vars, node.args[i]) == NULL){
-                fprintf(stdout, "unkonw var\n");
-                errcunt += 1;
+
+    checker(&vars, &symbols);
+}   
+
+node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations){
+    identifier_scope* ids_create = (identifier_scope*)creations->data;
+    node_t* ids = (node_t*)symbols->data;
+
+    for(int i = 0; i < symbols->size; i++){
+        node_t id = ids[i];
+        node_t creator = (node_t){.magic = 0};
+        //find creation
+        for(int j = 0; j < creations->size; j++){
+            if(strcmp(id.name, ids_create[j].name) == 0){
+                fprintf(stdout, "[SEMANTIC] FIND!\n");
+                creator = (ids_create[j].creator);
+            }
         }
-
+  
+        uint8_t exists = find_in_tree(creator, id);
+        if(exists == 0){
+            fprintf(stdout, "[SEMANTIC] Error : %s variable doesn't exists\n", ids[i].name);
+        }
     }
-    return errcunt;
 }
 
-int create_symbol_table(dynamic_array_t* scoped_nodes, node_t node, scoped_node_t* parent){
-    dynamic_array_t local_scope = {0};
-    if(parent == NULL) local_scope = create_array(16, sizeof(variable_t));
-    if(parent != NULL){
-        local_scope = create_array(parent->scope.size, sizeof(variable_t));
-        memcpy(local_scope.data, parent->scope.data, parent->scope.size * sizeof(variable_t));
-        local_scope.size = parent->scope.size;
+uint8_t find_in_tree(node_t src, node_t value){
+    if(src.magic == 0) return 0;
+    if(src.magic == value.magic){
+        return 1;
     }
-
-    for(int k = 0; k < node.child_count; k++){
-        if(node.child[k].token.type == KEYWORD_VAR){
-            push_var(&local_scope, node.child[k].args[0]);
-        }   
+    node_t* src_childs = src.childs.data;
+    for(int i = 0; i < src.childs.size; i++){
+        int res = find_in_tree(src_childs[i], value);
+        if(res == 1) return 1;
     }
-
-    scoped_node_t scoped_node = push_scoped_node(scoped_nodes, node, &local_scope);
-
-    for(int k = 0; k < node.child_count; k++){
-        create_symbol_table(scoped_nodes, node.child[k], &scoped_node);
-    }
-
     return 0;
 }
 
-variable_t* check_var(dynamic_array_t vars, token_t var){
-	variable_t* v = vars.data;
-	for(int i = 0; i < vars.size; i++){
-		if(memcmp(v[i].name, var.str_view, var.str_view_lenght) == 0){
-                return v + i;
-		}
-	}
-	return NULL;
+node_t* collector(node_t* root, dynamic_array_t* symbols, dynamic_array_t* vars){
+    if(root->type == IDENTIFIER){
+        push_identifier(vars, *root);
+    }
+
+    for(int i = 0; i < root->childs.size; i++){
+      collector(&((node_t*)root->childs.data)[i], symbols, vars);
+    }  
+    return NULL;
+}
+int create_symbol_table(dynamic_array_t* symbols, node_t root){
+    for(int i = 0; i < root.childs.size; i++){
+        if(((node_t*)root.childs.data)[i].type == LET_NODE){
+            node_t* node = &((node_t*)root.childs.data)[i];
+            fprintf(stdout, "JD:JDK:JDL root type %d\n", root.type);
+            identifier_scope scope = {
+                .name = &((node_t*)node->childs.data)[0].name[0],
+                .creator = root,
+            };
+            push_identifier_scope(symbols, scope);
+        }
+    }
+    for(int i = 0; i < root.childs.size; i++){
+        create_symbol_table(symbols, ((node_t*)root.childs.data)[i]);
+    }
 }
 
-/* 
-    utils(work with dynamic array_t) 
-    in future it should be moved to coreutils and centralized(make general function)
-*/
-uint8_t push_var(dynamic_array_t* vars, token_t var){
-	check_array_capacity(vars, sizeof(variable_t));
-	variable_t* variables = vars->data;
-
-	variables[vars->size] = (variable_t){
-		.name = var.str_view, 
-		.name_lenght = var.str_view_lenght,
-	};
-	vars->size += 1;
-	return 0;
+uint8_t push_identifier_scope(dynamic_array_t* symbols, identifier_scope symbol){
+    if(check_array_capacity(symbols, sizeof(identifier_scope))){
+        return 1;
+    }
+    ((identifier_scope*)symbols->data)[symbols->size] = symbol;
+    symbols->size += 1;
+    return 0;
 }
 
-scoped_node_t push_scoped_node(dynamic_array_t* scoped_nodes, node_t node, dynamic_array_t* scope){
-	check_array_capacity(scoped_nodes, sizeof(scoped_node_t));
-	scoped_node_t* nodes = scoped_nodes->data;
-
-	nodes[scoped_nodes->size] = (scoped_node_t){
-		.node =  node,
-		.scope = *scope,
-	};
-	scoped_nodes->size += 1;
-
-	return (scoped_node_t){
-		.node =  node,
-		.scope = *scope,
-	};
+uint8_t push_identifier(dynamic_array_t* ids, node_t id){
+    if(check_array_capacity(ids, sizeof(node_t))){
+        return 1;
+    }
+    ((node_t*)ids->data)[ids->size] = id;
+    ids->size += 1;
+    return 0;
 }

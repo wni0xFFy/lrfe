@@ -11,3 +11,4 @@ inline int is_keyword(token_t tk);
 const char* nodetype_string(node_type type);
 void append_node(dynamic_array_t* arr, node_t node);
 void print_tree(node_t root, int tab);
+int give_magic(node_t* root, int magic);

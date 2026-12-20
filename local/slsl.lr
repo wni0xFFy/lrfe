@@ -1,5 +1,8 @@
 let x = 1
+let y = 2
 
-while x == 1 {
-    print 48
+if x == y {
+    let z = 1
+    print z
 }
+

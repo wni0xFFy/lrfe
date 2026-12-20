@@ -22,6 +22,8 @@ node_t nodes(dynamic_array_t* tokens){
 		node_t node =  build_node(tokens->data, &current_pos, tokens->size);
 		if(node.type != UNDEFINED_NODE) append_node(&root.childs, node);
 	}
+	
+	give_magic(&root, 1);
 	print_tree(root, 0);
 	return root;
 }
@@ -52,7 +54,6 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 		.type = BINARY_OPERATION,
 		.value = 242,
 	};
-
 	//find the least worth operation
 	for(int i = *current_pos; i < tokens_size; i += 1){
 		if(tokens[i].type > OPERATORS_GROUP_START && tokens[i].type < OPERATORS_GROUP_END){

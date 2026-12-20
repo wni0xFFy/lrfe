@@ -35,6 +35,9 @@ typedef struct node_t{
 	char error_msg[256];
 	int value;
 	char name[256];
+
+	uint64_t magic;
 } node_t;
 
 node_t nodes(dynamic_array_t* tokens); 
+const char* nodetype_string(node_type type);
