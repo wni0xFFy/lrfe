@@ -6,16 +6,14 @@
 #include <ctype.h>
 #include <stdint.h>
 
-const int MINIMAL_TOKENS_COUNT = 16;
-
 token_type identify_token_type(token_t* tok, char* str, unsigned long len);
-inline uint8_t is_numeric_literal(char* str, unsigned long len);
+inline int8_t is_numeric_literal(char* str, unsigned long len);
 inline uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
 void ffsymbol(char** str, unsigned int* len);
 
 dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
-	*arr = create_array(MINIMAL_TOKENS_COUNT, sizeof(token_t));
+	*arr = create_array(16, sizeof(token_t));
 
 	ffsymbol(&input, (unsigned int*)&file_size);
 
@@ -90,20 +88,30 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		}
 	}
 	tok->value = is_numeric_literal(str, len);
-	return tok->value ? NUM_LITERAL : VARIABLE;
+	if(tok->value == 255) return VARIABLE;
+	return NUM_LITERAL;
 }
-inline uint8_t is_numeric_literal(char* str, unsigned long len){
+
+inline int8_t is_numeric_literal(char* str, unsigned long len){
+	if(str[0] == '\'' && str[len - 1] == '\''){
+		fprintf(stdout, "CHAR IS DETECED");
+		if(str[1] != '\'') return str[1]; 
+		return -1;
+	}
+
 	uint8_t num = 0;
 	int digit = 0;
 	for(unsigned long idx = 0; idx < len; idx++){
 		digit = isdigit(str[idx]);
-		if(digit == 0) return 0;
+		if(digit == 0 && str[idx] != '0') return -1;
 		else num *=	10; num += str[idx] - '0';
 	}
 	return num;
 }
 
 
+
+// Utils
 inline uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value){
 	if(check_array_capacity(arr, sizeof(token_t))) return 1; 
 	((token_t*)arr->data)[arr->size] = (token_t){

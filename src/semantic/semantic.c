@@ -10,12 +10,13 @@ typedef struct{
     node_t creator;
 } identifier_scope;
 
+//public
 int semantic_check_node(node_t node, dynamic_array_t* vars);
-int create_symbol_table(dynamic_array_t* symbols, node_t root);
 
+// private functions
 node_t* collector(node_t* root, dynamic_array_t* symbols, dynamic_array_t* vars);
+int create_symbol_table(dynamic_array_t* symbols, node_t root);
 node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations);
-
 uint8_t push_identifier_scope(dynamic_array_t* symbols, identifier_scope symbol);
 uint8_t push_identifier(dynamic_array_t* ids, node_t id);
 uint8_t check_var(dynamic_array_t vars, token_t var);
@@ -25,20 +26,13 @@ int semantic_check(node_t* root){
     dynamic_array_t symbols = create_array(16, sizeof(identifier_scope));
     dynamic_array_t vars = create_array(16, sizeof(node_t));
     create_symbol_table(&symbols, *root);
-    for(int i = 0; i < symbols.size; i++){
-        char* name = ((identifier_scope*)symbols.data)[i].name;
-        node_t* creator = &((identifier_scope*)symbols.data)[i].creator;
-        fprintf(stdout, "[SEMANTIC] CREATED IDENTIFIER : %s from creator with type %s\n", name, nodetype_string(creator->type));
-    }
-
     collector(root, &symbols,&vars);
-    for(int i = 0; i < vars.size; i++){
-        char* name = ((node_t*)vars.data)[i].name;
-        fprintf(stdout, "[SEMANTIC] FOUND IDENTIFIER : %s\n", name);
+    if(checker(&vars, &symbols) == NULL){
+        return 1;
     }
-
-    checker(&vars, &symbols);
+    return 0;
 }   
+
 
 node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations){
     identifier_scope* ids_create = (identifier_scope*)creations->data;
@@ -49,17 +43,17 @@ node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations){
         node_t creator = (node_t){.magic = 0};
         //find creation
         for(int j = 0; j < creations->size; j++){
-            if(strcmp(id.name, ids_create[j].name) == 0){
-                fprintf(stdout, "[SEMANTIC] FIND!\n");
-                creator = (ids_create[j].creator);
-            }
+            if(strcmp(id.name, ids_create[j].name) == 0) creator = (ids_create[j].creator);
         }
-  
-        uint8_t exists = find_in_tree(creator, id);
+
+        uint8_t exists = 0;
+        exists = find_in_tree(creator, id);
         if(exists == 0){
-            fprintf(stdout, "[SEMANTIC] Error : %s variable doesn't exists\n", ids[i].name);
+            fprintf(stdout, "Error : %s variable doesn't exists\n", ids[i].name);
+            return NULL;
         }
     }
+    return ids;
 }
 
 uint8_t find_in_tree(node_t src, node_t value){
@@ -67,6 +61,7 @@ uint8_t find_in_tree(node_t src, node_t value){
     if(src.magic == value.magic){
         return 1;
     }
+    //try to found 'value' in tree with root 'src'
     node_t* src_childs = src.childs.data;
     for(int i = 0; i < src.childs.size; i++){
         int res = find_in_tree(src_childs[i], value);
@@ -75,21 +70,23 @@ uint8_t find_in_tree(node_t src, node_t value){
     return 0;
 }
 
+//collects all of identifiers(variables) in the entire source code
 node_t* collector(node_t* root, dynamic_array_t* symbols, dynamic_array_t* vars){
     if(root->type == IDENTIFIER){
         push_identifier(vars, *root);
     }
 
     for(int i = 0; i < root->childs.size; i++){
-      collector(&((node_t*)root->childs.data)[i], symbols, vars);
+        collector(&((node_t*)root->childs.data)[i], symbols, vars);
     }  
     return NULL;
 }
+
+//collects all of identifiers(variables) definitions in the entire source code
 int create_symbol_table(dynamic_array_t* symbols, node_t root){
     for(int i = 0; i < root.childs.size; i++){
         if(((node_t*)root.childs.data)[i].type == LET_NODE){
             node_t* node = &((node_t*)root.childs.data)[i];
-            fprintf(stdout, "JD:JDK:JDL root type %d\n", root.type);
             identifier_scope scope = {
                 .name = &((node_t*)node->childs.data)[0].name[0],
                 .creator = root,
@@ -102,6 +99,7 @@ int create_symbol_table(dynamic_array_t* symbols, node_t root){
     }
 }
 
+// Utils for dynamic_array_t
 uint8_t push_identifier_scope(dynamic_array_t* symbols, identifier_scope symbol){
     if(check_array_capacity(symbols, sizeof(identifier_scope))){
         return 1;
