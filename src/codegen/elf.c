@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 //check docs on https://en.wikipedia.org/wiki/Executable_and_Linkable_Format
-const uint8_t BASE_ELF_SHIT[] = {
+const uint8_t BASE_ELF[] = {
     0x7f, 'E', 'L', 'F', 0x2, 0x1, 0x1, 0x3, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, //e_ident
     0x2,0x0,//e_type
     0x3E,0x0,//e_machine
@@ -38,7 +38,7 @@ dynamic_array_t create_elf_bytes(dynamic_array_t instructions){
     for(int i = 0; i < instructions.size; i++) executable_size += instrs[i].instruction_size;
 
     uint8_t* output = malloc(120 + executable_size);
-    memcpy(output, BASE_ELF_SHIT, 120);
+    memcpy(output, BASE_ELF, 120);
     output[96] += executable_size;
     output[104] += executable_size;
     output += 120;
