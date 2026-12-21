@@ -9,10 +9,10 @@
 #include <string.h>
 
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset);
-instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
+void generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 instruction_t generate_assignment(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
-instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
+void generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
 uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node);
 
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
@@ -48,7 +48,7 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 }
 //rewrite it into 32bit regs.
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset){
-	uint8_t* command = malloc(10);
+	int8_t* command = malloc(10);
 	command[0] = 0x89; 
 	command[1] = 0b01000101; //mod r/m
 
@@ -63,7 +63,7 @@ instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array
 	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
 
-instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
+void generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
 	uint8_t value[] = {0,0,0,0};
 	generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
@@ -81,6 +81,8 @@ instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_
 		case GREATER_OPT:
 			fprintf(stdout, "gggrrr");
 			push_instruction(instructions, gen_js(255));
+		break;
+		default:
 		break;
 	}
 
@@ -100,7 +102,6 @@ instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_
 		--PART WITH CHILD NODES--
 		brk:
 	*/
-	//return generated_if;
 }
 
 instruction_t generate_print(dynamic_array_t* instructions,dynamic_array_t vars, node_t node){
@@ -147,7 +148,7 @@ uint8_t generate_exit(dynamic_array_t* instructions){
 	return 0;
 }
 
-instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node){
+void generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node){
 	uint8_t value[] = {0,0,0,0};
 	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[0]);
 	fprintf(stderr, "TYPE: %d", ((node_t*)node.childs.data)[0].type);
@@ -157,6 +158,7 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 		case EQUAL_OPT: push_instruction(instructions, gen_jne(255)); break;
 		case FEWER_OPT: push_instruction(instructions, gen_jns(255)); break;
 		case GREATER_OPT: push_instruction(instructions, gen_js(255)); break;
+		default: break;
 	}
 	int8_t* skip = &((instruction_t*)instructions->data)[instructions->size - 1].bytes[1];
 
@@ -170,6 +172,7 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 		case EQUAL_OPT: push_instruction(instructions, gen_je(255)); break;
 		case FEWER_OPT: push_instruction(instructions, gen_js(255)); break;
 		case GREATER_OPT: push_instruction(instructions, gen_jns(255)); break;
+		default: break;
 	}
 
 	int8_t* start = &((instruction_t*)instructions->data)[instructions->size - 1].bytes[1];
@@ -180,7 +183,7 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 }
 
 instruction_t generate_assignment(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
-	uint8_t* command = malloc(10);
+	int8_t* command = malloc(10);
 	command[0] = 0x89; 
 	command[1] = 0b01000101; //mod r/m
 	command[2] = define_stack_offset(*vars, ((node_t*)node.childs.data)[0].name);

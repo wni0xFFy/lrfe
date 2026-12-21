@@ -30,7 +30,7 @@ int get_op_precedence(operation_type type){
 		(struct precedence_table){.precedence = 2, .type = MUL_OPT},
 		(struct precedence_table){.precedence = 2, .type = DIV_OPT},
 	};
-	for(int i = 0; i < sizeof(table) / sizeof(struct precedence_table); i++){
+	for(unsigned long i = 0; i < sizeof(table) / sizeof(struct precedence_table); i++){
 		if(type == table[i].type) return table[i].precedence;
 	}
 	return -1;
@@ -55,7 +55,7 @@ const char* nodetype_string(node_type type){
 		(t){.s = "und", .t = UNDEFINED_NODE},
 	};
 
-	for(int i = 0; i < sizeof(tbl) / sizeof(t); i++){
+	for(unsigned long i = 0; i < sizeof(tbl) / sizeof(t); i++){
 		if(type == tbl[i].t) return tbl[i].s;
 	}
 	fprintf(stdout, "wt : %d\n", type);
@@ -65,7 +65,7 @@ const char* nodetype_string(node_type type){
 void print_tree(node_t root, int tab){
 	fprintf(stdout, "\n");
 	for(int i = 0; i < tab; i++) fprintf(stdout, "\t");
-	fprintf(stdout, "|Type : %s | Value : %d | Magic : %d | Error : %s |", nodetype_string(root.type), root.value, root.magic, root.error_msg);
+	fprintf(stdout, "|Type : %s | Value : %d | Magic : %d | Error : %s |", nodetype_string(root.type), (int)root.value, (int)root.magic, root.error_msg);
 	if(root.type == IDENTIFIER) fprintf(stdout, "Name : %s|", root.name);
 	for(int i = 0; i < root.childs.size; i++) print_tree(((node_t*)root.childs.data)[i], tab + 1);
 }

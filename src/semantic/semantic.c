@@ -97,6 +97,7 @@ int create_symbol_table(dynamic_array_t* symbols, node_t root){
     for(int i = 0; i < root.childs.size; i++){
         create_symbol_table(symbols, ((node_t*)root.childs.data)[i]);
     }
+    return 0;
 }
 
 // Utils for dynamic_array_t

@@ -19,7 +19,7 @@ uint8_t str_to_num(char* str, int str_len){
 uint8_t define_stack_offset(dynamic_array_t vars, char* name){
 	variable_t* vrs = vars.data;
 	for(int i = 0; i < vars.size; i++){
-		if(vrs[i].name_size == strlen(name) && memcmp(vrs[i].name, name, vrs[i].name_size) == 0)
+		if(vrs[i].name_size == (int)strlen(name) && memcmp(vrs[i].name, name, vrs[i].name_size) == 0)
 			return vrs[i].address_offset;
 	}
 	
