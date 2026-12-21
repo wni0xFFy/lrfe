@@ -7,6 +7,7 @@ typedef enum node_type{
 	IF_NODE,
 	PRINT_NODE,
 	WHILE_NODE,
+	ASSIGN_NODE,
 	BINARY_OPERATION,
 	VALUE,
 	IDENTIFIER,

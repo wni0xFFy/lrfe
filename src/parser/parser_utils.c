@@ -47,6 +47,7 @@ const char* nodetype_string(node_type type){
 		(t){.s = "identifier", .t = IDENTIFIER},
 		(t){.s = "codeblock", .t = CODEBLOCK_NODE},
 		(t){.s = "while", .t = WHILE_NODE},
+		(t){.s = "assignment", .t = ASSIGN_NODE},
 		(t){.s = "und", .t = UNDEFINED_NODE},
 	};
 

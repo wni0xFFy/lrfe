@@ -10,6 +10,7 @@
 
 instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array_t vars, node_t node, int offset);
 instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
+instruction_t generate_assignment(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
 instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
 uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node);
@@ -35,6 +36,10 @@ uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t no
 			break;
 		case IF_NODE:
 		 	generate_if_prologue(instructions, vars, node);
+			break;
+		case ASSIGN_NODE:
+			tmp_inst = generate_assignment(instructions, vars, node);
+			push_instruction(instructions, tmp_inst);
 			break;
 		default:
 			fprintf(stdout, "Node can't be compilated\n");
@@ -147,6 +152,17 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 	*skip = size;
 	*start = size * -1;
 }
+
+instruction_t generate_assignment(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
+	uint8_t* command = malloc(10);
+	command[0] = 0x89; 
+	command[1] = 0b01000101; //mod r/m
+	command[2] = define_stack_offset(*vars, ((node_t*)node.childs.data)[0].name);
+	fprintf(stdout, "ITS NAAAME : %s", ((node_t*)node.childs.data)[1].name);
+	generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+	return (instruction_t){.bytes = command, .instruction_size = 3};
+}
+
 uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node){
 	uint8_t value[] = {
 		0, 0, 0, 0,

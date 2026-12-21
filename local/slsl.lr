@@ -1,0 +1,6 @@
+le
+
+while x == 48 {
+    print x
+    x = x + 1
+}

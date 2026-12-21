@@ -5,6 +5,7 @@
 #include <string.h>
 #include "_internal_parser.h"
 
+node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_let(token_t* tokens, int* current_pos, int tokens_size);
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size);
 node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
@@ -133,15 +134,26 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 		case NUM_LITERAL:
 			node = assembly_expression(tokens, current_pos, tokens_size); 
 			*current_pos += 1;
-			fprintf(stdout, "wtf>");
 		break;
+
 		case NEWLINE:
 			*current_pos += 1;
 			node.type = UNDEFINED_NODE;
 		break;
+
+		case VARIABLE:
+			if(tokens[*current_pos + 1].type != ASSIGN){
+				node.type = UNDEFINED_NODE;
+				*current_pos += 1;
+				break;
+			}
+			node = parse_assign(tokens, current_pos, tokens_size);
+		break;
+
 		default:
 			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
 			node.type = UNDEFINED_NODE;
+			*current_pos += 1;
 		break;
 	}
 	return node;
@@ -210,5 +222,23 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 	node.childs.size = 2;
 
 	*current_pos += 1;
+	return node;
+}
+
+node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size){
+	node_t node = (node_t){
+		.childs = create_array(2, sizeof(node_t)),
+		.type = ASSIGN_NODE,
+	};
+	((node_t*)node.childs.data)[0] = (node_t){
+		.type = IDENTIFIER,
+	};
+	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
+	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
+	
+	*current_pos += 1;
+	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size);
+	*current_pos += 1;
+	node.childs.size = 2;
 	return node;
 }

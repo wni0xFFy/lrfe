@@ -10,6 +10,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len);
 inline int8_t is_numeric_literal(char* str, unsigned long len);
 inline uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
 void ffsymbol(char** str, unsigned int* len);
+int8_t is_legal_identifier(char* str, int len);
 
 dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
@@ -88,13 +89,25 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		}
 	}
 	tok->value = is_numeric_literal(str, len);
-	if(tok->value == 255) return VARIABLE;
+	if(tok->value == 255){
+		if(is_legal_identifier(str, len)) return VARIABLE;
+		return UNKNOWN;
+	}
 	return NUM_LITERAL;
+}
+
+int8_t is_legal_identifier(char* str, int len){
+	for(int i = 0; i < len; i++){
+		if(str[i] >= 97 && str[i] <= 122){
+			continue;
+		}
+		return 0;
+	}
+	return 1;
 }
 
 inline int8_t is_numeric_literal(char* str, unsigned long len){
 	if(str[0] == '\'' && str[len - 1] == '\''){
-		fprintf(stdout, "CHAR IS DETECED");
 		if(str[1] != '\'') return str[1]; 
 		return -1;
 	}
