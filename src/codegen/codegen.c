@@ -67,7 +67,23 @@ instruction_t generate_if_prologue(dynamic_array_t* instructions, dynamic_array_
 	uint8_t value[] = {0,0,0,0};
 	generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
-	push_instruction(instructions, gen_jne(255));
+
+	switch(((node_t*)node.childs.data)[0].op){
+		case EQUAL_OPT:
+			push_instruction(instructions, gen_jne(255));
+		break;
+
+		case FEWER_OPT:
+			fprintf(stdout, "frrr");
+			push_instruction(instructions, gen_jns(255));
+		break;
+
+		case GREATER_OPT:
+			fprintf(stdout, "gggrrr");
+			push_instruction(instructions, gen_js(255));
+		break;
+	}
+
 	int8_t* adrs = &((instruction_t*)instructions->data)[instructions->size - 1].bytes[1];
 
 	int before = count_instructions(instructions);
@@ -136,7 +152,12 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[0]);
 	fprintf(stderr, "TYPE: %d", ((node_t*)node.childs.data)[0].type);
 	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
-	push_instruction(instructions, gen_jne(255));
+
+	switch(((node_t*)node.childs.data)[0].op){
+		case EQUAL_OPT: push_instruction(instructions, gen_jne(255)); break;
+		case FEWER_OPT: push_instruction(instructions, gen_jns(255)); break;
+		case GREATER_OPT: push_instruction(instructions, gen_js(255)); break;
+	}
 	int8_t* skip = &((instruction_t*)instructions->data)[instructions->size - 1].bytes[1];
 
 	int before = count_instructions(instructions);
@@ -144,7 +165,12 @@ instruction_t generate_while(dynamic_array_t* instructions, dynamic_array_t vars
 
 	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[0]);
 	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
-	push_instruction(instructions, gen_je(255));
+
+	switch(((node_t*)node.childs.data)[0].op){
+		case EQUAL_OPT: push_instruction(instructions, gen_je(255)); break;
+		case FEWER_OPT: push_instruction(instructions, gen_js(255)); break;
+		case GREATER_OPT: push_instruction(instructions, gen_jns(255)); break;
+	}
 
 	int8_t* start = &((instruction_t*)instructions->data)[instructions->size - 1].bytes[1];
 
@@ -207,11 +233,13 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 				push_instruction(instructions, gen_sub_eax32b(&value[0]));
 			}
 			break;
-		case MUL_OPT:
-			fprintf(stdout, "mul\n");
-			break;
+
+		case GREATER_OPT:
+		fprintf(stdout, "grrr");
+		case FEWER_OPT:
+		fprintf(stdout, "frrr");
 		case EQUAL_OPT:
-			fprintf(stdout, "equal\n");
+			fprintf(stdout, "compare\n");
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
 			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		

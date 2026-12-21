@@ -17,6 +17,8 @@ typedef enum node_type{
 
 typedef enum{
 	EQUAL_OPT,
+	FEWER_OPT,
+	GREATER_OPT,
 	ADD_OPT,
 	SUB_OPT,
 	MUL_OPT,

@@ -1,6 +1,7 @@
-le
+let x = '0'
 
-while x == 48 {
-    print x
+
+while x < '9' {
+    print x 
     x = x + 1
 }

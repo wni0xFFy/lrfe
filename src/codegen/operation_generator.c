@@ -203,8 +203,29 @@ instruction_t gen_jne(uint8_t offset){
 
 instruction_t gen_je(uint8_t offset){
 	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x75;
+	inst.instruction_size += 1;
 
-	inst.bytes[inst.instruction_size] = 0x74;
+	inst.bytes[inst.instruction_size] = offset;
+	inst.instruction_size += 1;
+	return inst;
+}
+
+instruction_t gen_js(uint8_t offset){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
+
+	inst.bytes[inst.instruction_size] = 0x78;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = offset;
+	inst.instruction_size += 1;
+	return inst;
+}
+
+instruction_t gen_jns(uint8_t offset){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
+
+	inst.bytes[inst.instruction_size] = 0x79;
 	inst.instruction_size += 1;
 
 	inst.bytes[inst.instruction_size] = offset;
