@@ -1,6 +1,6 @@
 #include <coreutils.h>
 #include <codegen.h>
-#include "_internal_codegen.h"
+#include <generator.h>
 #include <lexer.h>
 #include <parser.h>
 #include <stdio.h>

@@ -5,11 +5,26 @@
 #include <codegen.h>
 #include <string.h>
 #include <semantic.h>
+#include <asm.h>
 
 void view_tokens(dynamic_array_t tokens);
 void cut_str(char* str);
 
 int main(int argc, char* argv[]){
+	dynamic_array_t vrs = create_array(256, 1);
+	assembly(&vrs, "mov eax 0x4 add esp 0x1", 24);
+
+	dynamic_array_t bytes = create_elf_bytes(vrs);
+
+	//work with fille
+	cut_str(argv[1]);
+	FILE* output = fopen(argv[1], "wb");
+	uint8_t* bts = bytes.data;
+	fwrite(bts, 1, bytes.size, output);
+	fclose(output);
+
+	return 0;
+	return 1;
 	if(argc < 2) {
 		fprintf(stdout, "no input files\n");
 		return -1;
@@ -26,7 +41,7 @@ int main(int argc, char* argv[]){
 	dynamic_array_t* tkens = tokens(buffer, s);
 	if(tkens == NULL){fprintf(stdout, "not enough memory\n"); return 1;}
 	dynamic_array_t ins = {0};
-	dynamic_array_t vrs = create_array(256, 1);
+	//dynamic_array_t vrs = create_array(256, 1);
 
 	node_t root = nodes(tkens);
 	give_adresses(&vrs, &root, 0);
@@ -37,22 +52,22 @@ int main(int argc, char* argv[]){
 	gen_node(&ins, &vrs, root);
 	generate_exit(&ins);
 
-	dynamic_array_t bytes = create_elf_bytes(ins);
+	// dynamic_array_t bytes = create_elf_bytes(ins);
 
-	//work with fille
-	cut_str(argv[1]);
-	FILE* output = fopen(argv[1], "wb");
-	uint8_t* bts = bytes.data;
-	fwrite(bts, 1, bytes.size, output);
-	fclose(output);
+	// //work with fille
+	// cut_str(argv[1]);
+	// FILE* output = fopen(argv[1], "wb");
+	// uint8_t* bts = bytes.data;
+	// fwrite(bts, 1, bytes.size, output);
+	// fclose(output);
 
-	//cleaning
+	// //cleaning
 
-	free(buffer);
-	delete_array(vrs);
-	delete_array(ins);
-	delete_array(bytes);
-	return 0;
+	// free(buffer);
+	// delete_array(vrs);
+	// delete_array(ins);
+	// delete_array(bytes);
+	// return 0;
 }
 
 void view_tokens(dynamic_array_t tokens){

@@ -22,6 +22,11 @@ if x < 9 {
     print 'n'
 }
 
+let y = 15
+while y < 30 {
+    y = y + 1
+} 
+
 ```
 
 # Future

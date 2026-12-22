@@ -1,4 +1,4 @@
-#include "_internal_codegen.h"
+#include <generator.h>
 #include <parser.h>
 #include <lexer.h>
 #include <codegen.h>
@@ -230,5 +230,18 @@ instruction_t gen_jns(uint8_t offset){
 
 	inst.bytes[inst.instruction_size] = offset;
 	inst.instruction_size += 1;
+	return inst;
+}
+
+instruction_t gen_add_r32b(register_32_bit_t reg, uint8_t* value){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1 + 4), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x81;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = 0b11000000 | reg;
+	inst.instruction_size += 1;
+	
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
 	return inst;
 }

@@ -1,4 +1,4 @@
-#include "_internal_codegen.h"
+#include <generator.h>
 #include <codegen.h>
 #include <coreutils.h>
 #include <parser.h>

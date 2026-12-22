@@ -64,6 +64,7 @@ instruction_t gen_sub_eax32b(uint8_t* value);
 instruction_t gen_add_to_eax32b(uint8_t* value);
 instruction_t gen_sub_eax32m(uint8_t* offset);
 instruction_t gen_add_eax32m(uint8_t* offset);
+instruction_t gen_add_r32b(register_32_bit_t reg, uint8_t* value);
 
 instruction_t generate_mov_r32b(instruction_t* output, register_32_bit_t reg, uint8_t* value);
 instruction_t generate_mov_r32m(instruction_t* output, register_32_bit_t reg, uint8_t* offset);
