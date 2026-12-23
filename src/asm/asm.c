@@ -27,7 +27,7 @@ int8_t assembly(instruction_t* inst, char* str, int len){
     buff[0] = ' ';
 
     for(int i = 0; i < len + 1; i++){
-        if(buff[i - 1] == ' '){
+        if(buff[i - 1] == ' ' && buff[i - 1] == '\n'){
             ptr->op = identify(buff + i, 3);
             i += 4;
             ptr->reg = identify_reg(buff + i, 3);

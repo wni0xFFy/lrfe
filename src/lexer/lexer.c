@@ -32,6 +32,14 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 				last_token_start = input + i;
 				continue;
 			}
+			
+			if(tk == KEYWORD_ASM){
+				while(i < file_size && input[i] == ' ') i++;
+				while(i < file_size && input[i] != '}') i++;
+				fprintf(stdout, "ASM");
+				last_token_start = input + i;
+				continue;
+			}
 
 			if(push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value)){
 					delete_array(*arr);
@@ -79,6 +87,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		(struct table){.str = "==", .tp = OPERATOR_EQUAL},
 		(struct table){.str = "=", .tp = ASSIGN},
 		(struct table){.str = "#", .tp = COMMENT},	
+		(struct table){.str = "_asm_", .tp = KEYWORD_ASM},	
 	};
 
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){

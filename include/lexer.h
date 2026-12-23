@@ -22,6 +22,7 @@ typedef enum{
 	FUNCTION,
 	NUM_LITERAL,
 	VARIABLE,
+	STRING,
 
 	ASSIGN,
 	COMMENT,
@@ -31,6 +32,7 @@ typedef enum{
 	KEYWORD_VAR,
 	KEYWORD_PRINT,
 	KEYWORD_IF,
+	KEYWORD_ASM,
 	KEYWORDS_GROUP_END,
 	UNKNOWN,
 } token_type;
