@@ -59,7 +59,6 @@ instruction_t generate_var_creation(dynamic_array_t* instructions, dynamic_array
 		command[2] = offset;
 	}
 	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[1]);
-	fprintf(stdout, "v : %d, %d", ((node_t*)node.childs.data)[1].value, define_stack_offset(vars, ((node_t*)node.childs.data)[0].name));
 	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
 
@@ -74,12 +73,10 @@ void generate_if_prologue(dynamic_array_t* instructions, dynamic_array_t* vars, 
 		break;
 
 		case FEWER_OPT:
-			fprintf(stdout, "frrr");
 			push_instruction(instructions, gen_jns(255));
 		break;
 
 		case GREATER_OPT:
-			fprintf(stdout, "gggrrr");
 			push_instruction(instructions, gen_js(255));
 		break;
 		default:
@@ -151,7 +148,6 @@ uint8_t generate_exit(dynamic_array_t* instructions){
 void generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node){
 	uint8_t value[] = {0,0,0,0};
 	generate_expression(&vars, instructions, ((node_t*)node.childs.data)[0]);
-	fprintf(stderr, "TYPE: %d", ((node_t*)node.childs.data)[0].type);
 	push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
 
 	switch(((node_t*)node.childs.data)[0].op){
@@ -187,7 +183,6 @@ instruction_t generate_assignment(dynamic_array_t* instructions, dynamic_array_t
 	command[0] = 0x89; 
 	command[1] = 0b01000101; //mod r/m
 	command[2] = define_stack_offset(*vars, ((node_t*)node.childs.data)[0].name);
-	fprintf(stdout, "ITS NAAAME : %s", ((node_t*)node.childs.data)[1].name);
 	generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
 	return (instruction_t){.bytes = command, .instruction_size = 3};
 }
@@ -211,7 +206,6 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 
 	switch(node.op){
 		case ADD_OPT:
-			fprintf(stdout, "add\n");
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
 			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){
@@ -224,7 +218,6 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 			}
 			break;
 		case SUB_OPT:
-			fprintf(stdout, "sub\n");
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
 			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		
@@ -238,11 +231,8 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 			break;
 
 		case GREATER_OPT:
-		fprintf(stdout, "grrr");
 		case FEWER_OPT:
-		fprintf(stdout, "frrr");
 		case EQUAL_OPT:
-			fprintf(stdout, "compare\n");
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
 			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		

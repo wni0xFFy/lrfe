@@ -7,10 +7,18 @@
 #include <semantic.h>
 #include <asm.h>
 
+typedef struct{
+	uint8_t print;
+	uint8_t semantic;
+	uint8_t generate;
+} args_t;
+
 void view_tokens(dynamic_array_t tokens);
 void cut_str(char* str);
+args_t search_arguments(char** str, int count);
 
 int main(int argc, char* argv[]){
+	args_t arg = search_arguments(argv, argc);
 	if(argc < 2) {
 		fprintf(stdout, "no input files\n");
 		return -1;
@@ -30,10 +38,14 @@ int main(int argc, char* argv[]){
 	dynamic_array_t vrs = create_array(256, 1);
 
 	node_t root = nodes(tkens);
+	if(arg.print) print_tree(root, 0);
 	give_adresses(&vrs, &root, 0);
-	if(semantic_check(&root)){
+
+	if(arg.semantic && semantic_check(&root)){
 		return 1;
-	};
+	}	
+
+	if(!arg.generate) return 0;
 	generate_init(&ins);
 	gen_node(&ins, &vrs, root);
 	generate_exit(&ins);
@@ -70,4 +82,20 @@ void cut_str(char* str){
 		i += 1;
 	}
 	str[i] = '\0';
+}
+
+args_t search_arguments(char** str, int count){
+	args_t arg = {0};
+
+	for(int i = 0; i < count; i++){
+		if(str[i][0] == '-'){
+			switch(str[i][1]){
+				case 'p': arg.print = 1; break;
+				case 's': arg.semantic = 1; break;
+				case 'g': arg.generate = 1; break;
+			}
+		}
+	}
+
+	return arg;
 }

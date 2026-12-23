@@ -44,3 +44,4 @@ typedef struct node_t{
 
 node_t nodes(dynamic_array_t* tokens); 
 const char* nodetype_string(node_type type);
+void print_tree(node_t root, int tab);

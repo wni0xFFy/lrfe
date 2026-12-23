@@ -93,7 +93,6 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){
 		if(strlen(tokens_table[i].str) != len) continue;
 		if(memcmp(str, tokens_table[i].str, strlen(tokens_table[i].str)) == 0){
-			fprintf(stdout, "%s\n", tokens_table[i].str);
 			return tokens_table[i].tp;
 		}
 	}

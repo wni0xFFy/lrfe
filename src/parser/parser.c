@@ -25,7 +25,6 @@ node_t nodes(dynamic_array_t* tokens){
 	}
 	
 	give_magic(&root, 1);
-	print_tree(root, 0);
 	return root;
 }
 
