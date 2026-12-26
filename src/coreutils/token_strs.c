@@ -3,11 +3,13 @@
 char* token_to_string(int token){
     char* text_impl[] = { 
 		"gs",
-		"PLUS",
-		"MINUS",
 		"EQUAL",
 		"FEWER",
-	    "GREATER",
+		"GREATER",
+		"PLUS",
+	    "MINUS",
+		"MUL",
+		"DIVIDE",
 		"ge",
 		"OPEN-BRACKET",
 		"CLOSE-BRACKET",
@@ -15,11 +17,17 @@ char* token_to_string(int token){
 		"FUNCTION",
 		"NUM-LITERAL",
 		"VARIABLE",
-		"gs",
-		"KEYWORD-VAR",
-		"KEYWORD-PRINT",
-		"KEYWORD-IF",
+		"STRING",
+		"ASSIGN",
+		"COMMENT",
+		"gs",	
+		"WHILE",
+		"LET",
+		"PRINT",
+		"IF",
+		"ASM",
 		"ge",
-	};
+		"UNKNOWN",
+	};	
     return text_impl[token];
 }

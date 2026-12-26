@@ -7,10 +7,12 @@
 #include <stdint.h>
 
 token_type identify_token_type(token_t* tok, char* str, unsigned long len);
-inline int8_t is_numeric_literal(char* str, unsigned long len);
-inline uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
+int8_t is_numeric_literal(char* str, unsigned long len);
+uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
 void ffsymbol(char** str, unsigned int* len);
+int search_not_ch(char* input, char* chars);
 int8_t is_legal_identifier(char* str, int len);
+int8_t is_token_end(char ch);
 
 dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
@@ -21,40 +23,23 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 	char* last_token_start = input;
 
 	for(unsigned long i = 0; i < file_size; i++){
-		if(input[i] == '\n' || input[i] == ' '){
+		if(is_token_end(input[i])){
 			token_t tok = {0};
+			token_t sep_token = {0};
 
 			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start);
-			
-			if(tk == COMMENT){
-				while(i < file_size && input[i] != '\n'){i++;}
-				i++;
-				last_token_start = input + i;
-				continue;
-			}
-			
-			if(tk == KEYWORD_ASM){
-				while(i < file_size && input[i] == ' ') i++;
-				while(i < file_size && input[i] != '}') i++;
-				fprintf(stdout, "ASM");
-				last_token_start = input + i;
-				continue;
-			}
 
-			if(push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value)){
-					delete_array(*arr);
-					free(arr);
-					return NULL;
-			}
+			push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value);
 
-			while(i < file_size && input[i] == ' ') i++;
-			if(input[i] == '\n'){
-				if(push_token(arr, NEWLINE, NULL, 0, tok.value)){
-					delete_array(*arr);
-					free(arr);
-					return NULL;
+			int separator_len = search_not_ch(input + i, " \n");
+			if(separator_len > 0){
+				token_type s_tk = identify_token_type(&sep_token, input + i, separator_len);
+				if(s_tk != UNKNOWN){
+					i += separator_len;
+					push_token(arr, s_tk, input + 1, separator_len, sep_token.value);
 				}
 			}
+		
 			while(i < file_size && (input[i] == '\n' || input[i] == ' ')) i++;
 			
 			last_token_start = input + i;
@@ -71,11 +56,12 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		token_type tp;
 	};
 
-	struct table tokens_table[] = {
+	const static struct table tokens_table[] = {
 		(struct table){.str = "let", .tp = KEYWORD_VAR},
 		(struct table){.str = "print", .tp = KEYWORD_PRINT},
 		(struct table){.str = "while", .tp = KEYWORD_WHILE},
 		(struct table){.str = "if", .tp = KEYWORD_IF}, 
+		(struct table){.str = "_asm_", .tp = KEYWORD_ASM},
 		(struct table){.str = "}", .tp = CLOSE_CODE_BLOCK},
 		(struct table){.str = "{", .tp = OPEN_CODE_BLOCK},
 		(struct table){.str = "+", .tp = OPERATOR_PLUS},
@@ -87,7 +73,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		(struct table){.str = "==", .tp = OPERATOR_EQUAL},
 		(struct table){.str = "=", .tp = ASSIGN},
 		(struct table){.str = "#", .tp = COMMENT},	
-		(struct table){.str = "_asm_", .tp = KEYWORD_ASM},	
+		(struct table){.str = ";", .tp = NEWLINE},
 	};
 
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){
@@ -96,6 +82,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 			return tokens_table[i].tp;
 		}
 	}
+
 	tok->value = is_numeric_literal(str, len);
 	if(tok->value == 255){
 		if(is_legal_identifier(str, len)) return VARIABLE;
@@ -106,15 +93,12 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 
 int8_t is_legal_identifier(char* str, int len){
 	for(int i = 0; i < len; i++){
-		if(str[i] >= 97 && str[i] <= 122){
-			continue;
-		}
-		return 0;
+		if(str[i] < 'a' || str[i] > 'z') return 0;
 	}
 	return 1;
 }
 
-inline int8_t is_numeric_literal(char* str, unsigned long len){
+int8_t is_numeric_literal(char* str, unsigned long len){
 	if(str[0] == '\'' && str[len - 1] == '\''){
 		if(str[1] != '\'') return str[1]; 
 		return -1;
@@ -133,7 +117,7 @@ inline int8_t is_numeric_literal(char* str, unsigned long len){
 
 
 // Utils
-inline uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value){
+uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value){
 	if(check_array_capacity(arr, sizeof(token_t))) return 1; 
 	((token_t*)arr->data)[arr->size] = (token_t){
 		.value = value,
@@ -151,4 +135,23 @@ void ffsymbol(char** str, unsigned int* len){
 		*str += 1; 
 		*len -= 1;
 	}
+}
+
+int8_t is_token_end(char ch){
+	char ends[] = " \n;=+-";
+	for(int i = 0; i < sizeof(ends); i++){
+		if(ch == ends[i]) return 1;
+	}
+	return 0;
+}
+
+int search_not_ch(char* input, char* chars){
+	for(int i = 1; i < strlen(input); i++){
+		int err = 0;
+		for(int j = 0; j < strlen(chars); j++){
+			if(input[i] != chars[j]) err++;
+		}
+		if(err == strlen(chars)) return i;
+	}
+    return -1;
 }

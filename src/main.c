@@ -11,6 +11,7 @@ typedef struct{
 	uint8_t print;
 	uint8_t semantic;
 	uint8_t generate;
+	uint8_t view_tokens;
 } args_t;
 
 void view_tokens(dynamic_array_t tokens);
@@ -38,8 +39,10 @@ int main(int argc, char* argv[]){
 	dynamic_array_t vrs = create_array(256, 1);
 
 	node_t root = nodes(tkens);
-	if(arg.print) print_tree(root, 0);
 	give_adresses(&vrs, &root, 0);
+
+	if(arg.print) print_tree(root, 0);
+	if(arg.view_tokens) view_tokens(*tkens);
 
 	if(arg.semantic && semantic_check(&root)){
 		return 1;
@@ -72,7 +75,7 @@ void view_tokens(dynamic_array_t tokens){
 	token_t* tks = tokens.data;
 
 	for(int i = 0; i < tokens.size; i++){
-		fprintf(stdout, "%s", token_to_string((int)tks[i].type));
+		fprintf(stdout, "%s ", token_to_string((int)tks[i].type));
 	}
 }
 
@@ -93,6 +96,7 @@ args_t search_arguments(char** str, int count){
 				case 'p': arg.print = 1; break;
 				case 's': arg.semantic = 1; break;
 				case 'g': arg.generate = 1; break;
+				case 't': arg.view_tokens = 1; break;
 			}
 		}
 	}
