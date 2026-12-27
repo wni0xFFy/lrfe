@@ -45,4 +45,4 @@ typedef struct{
 	int8_t value;
 } token_t;
 
-dynamic_array_t* tokens(char* input, unsigned long file_size);
+dynamic_array_t* tokens(char* input, unsigned long file_size, dynamic_array_t* errors);

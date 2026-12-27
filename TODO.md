@@ -1,4 +1,4 @@
-[ ] Rewrite lexer 
+[+] Rewrite lexer 
  
 [+] fix bugs with non-space tokens 
 

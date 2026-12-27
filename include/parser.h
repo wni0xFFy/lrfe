@@ -42,6 +42,6 @@ typedef struct node_t{
 	uint64_t magic;
 } node_t;
 
-node_t nodes(dynamic_array_t* tokens); 
+node_t nodes(dynamic_array_t* tokens, dynamic_array_t* errors);
 const char* nodetype_string(node_type type);
 void print_tree(node_t root, int tab);

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <semantic.h>
 #include <asm.h>
+#include <error.h>
 
 typedef struct{
 	uint8_t print;
@@ -33,12 +34,13 @@ int main(int argc, char* argv[]){
 	fread(buffer, 1, s, f);
 	buffer[s - 1] = '\n';
 
-	dynamic_array_t* tkens = tokens(buffer, s);
+	dynamic_array_t errors = create_array(16, sizeof(error_t));
+	dynamic_array_t* tkens = tokens(buffer, s, &errors);
 	if(tkens == NULL){fprintf(stdout, "not enough memory\n"); return 1;}
 	dynamic_array_t ins = {0};
 	dynamic_array_t vrs = create_array(256, 1);
 
-	node_t root = nodes(tkens);
+	node_t root = nodes(tkens, &errors);
 	give_adresses(&vrs, &root, 0);
 
 	if(arg.print) print_tree(root, 0);
@@ -47,7 +49,11 @@ int main(int argc, char* argv[]){
 	if(arg.semantic && semantic_check(&root)){
 		return 1;
 	}	
+	
 
+
+	show_errors(&errors);
+	if(errors.size > 0) return 1;
 	if(!arg.generate) return 0;
 	generate_init(&ins);
 	gen_node(&ins, &vrs, root);
@@ -55,7 +61,7 @@ int main(int argc, char* argv[]){
 
 	dynamic_array_t bytes = create_elf_bytes(ins);
 
-	//work with fille
+	//work with file
 	cut_str(argv[1]);
 	FILE* output = fopen(argv[1], "wb");
 	uint8_t* bts = bytes.data;

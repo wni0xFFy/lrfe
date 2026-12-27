@@ -4,15 +4,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include "_internal_parser.h"
+#include <error.h>
 
-node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size);
-node_t parse_let(token_t* tokens, int* current_pos, int tokens_size);
-node_t build_node(token_t* tokens, int* current_pos, int tokens_size);
-node_t parse_if(token_t* tokens, int* current_pos, int tokens_size);
-node_t parse_print(token_t* tokens, int* current_pos, int tokens_size);
-node_t parse_while(token_t* tokens, int* current_pos, int tokens_size);
+node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t parse_if(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t parse_print(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t parse_while(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 
-node_t nodes(dynamic_array_t* tokens){
+node_t nodes(dynamic_array_t* tokens, dynamic_array_t* errors){
 	int current_pos = 0;
 	node_t root = (node_t){
 		.attr = {0},
@@ -20,7 +21,7 @@ node_t nodes(dynamic_array_t* tokens){
 		.type = CODEBLOCK_NODE,
 	};
 	while(current_pos < tokens->size){
-		node_t node =  build_node(tokens->data, &current_pos, tokens->size);
+		node_t node =  build_node(tokens->data, &current_pos, tokens->size, errors);
 		if(node.type != UNDEFINED_NODE) append_node(&root.childs, node);
 	}
 	
@@ -28,7 +29,7 @@ node_t nodes(dynamic_array_t* tokens){
 	return root;
 }
 
-node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
+node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	for(int i = *current_pos; i < tokens_size; i++){
 		if(tokens[i].type == OPEN_CODE_BLOCK || tokens[i].type == NEWLINE || tokens[i].type == CLOSE_CODE_BLOCK){
 			tokens_size = i;
@@ -36,6 +37,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 		}
 	}
 	if(tokens[*current_pos].type == NEWLINE || *current_pos == tokens_size){
+		reg_error(errors, (error_t){.msg = "empty expr!"});
 		return (node_t){
 			.attr = {0},
 			.type = BINARY_OPERATION,
@@ -62,7 +64,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 			if(prec < last_op){
 				last_op = prec;
 				last_op_index = i;
-				node.op = type;
+				node.op = type;	
 			}
 		}
 	}
@@ -79,14 +81,14 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 				memcpy(node.name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
 				break;
 			default:
-				strcpy(node.error_msg, "wrong expr!");
+				reg_error(errors, (error_t){.msg = "wrong expr!"});
 		}
 		return node;
 	}		
 
-	node_t left = assembly_expression(tokens, &start_pos, last_op_index);
+	node_t left = assembly_expression(tokens, &start_pos, last_op_index, errors);
 	last_op_index += 1;	
-	node_t right = assembly_expression(tokens, &last_op_index, tokens_size);
+	node_t right = assembly_expression(tokens, &last_op_index, tokens_size, errors);
 
 	((node_t*)node.childs.data)[0] = left;	
 	((node_t*)node.childs.data)[1] = right;
@@ -95,23 +97,28 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size){
 	return node;
 }
 
-node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
+node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = {0};
 	switch(tokens[*current_pos].type){ 
 		case KEYWORD_IF:
-			node = parse_if(tokens, current_pos, tokens_size);
+			node = parse_if(tokens, current_pos, tokens_size, errors);
 		break;
 
 		case KEYWORD_VAR:
-			node = parse_let(tokens, current_pos, tokens_size);
+			node = parse_let(tokens, current_pos, tokens_size, errors);
 		break;
 
 		case KEYWORD_PRINT:
-			node = parse_print(tokens, current_pos, tokens_size);
+			node = parse_print(tokens, current_pos, tokens_size, errors);
 		break;
 		case KEYWORD_WHILE:
-			node = parse_while(tokens, current_pos, tokens_size);
+			node = parse_while(tokens, current_pos, tokens_size, errors);
 		break;
+
+		case VARIABLE:
+			node = parse_assign(tokens, current_pos, tokens_size, errors);
+		break;
+
 		case OPEN_CODE_BLOCK:
 			*current_pos += 1;
 			node = (node_t){
@@ -122,16 +129,16 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 			node_t n = {0};
 			while(tokens[*current_pos].type != CLOSE_CODE_BLOCK){
 				if(*current_pos >= tokens_size){
-					fprintf(stdout, "unclosed bracket");
+					reg_error(errors, (error_t){.msg = "unclosed bracket"});
 					break;
 				}
-				n = build_node(tokens, current_pos, tokens_size);
+				n = build_node(tokens, current_pos, tokens_size, errors);
 				if(n.type != UNDEFINED_NODE) append_node(&node.childs, n);
 			}
 			*current_pos += 1;
 		break;
 		case NUM_LITERAL:
-			node = assembly_expression(tokens, current_pos, tokens_size); 
+			node = assembly_expression(tokens, current_pos, tokens_size, errors); 
 			*current_pos += 1;
 		break;
 
@@ -140,17 +147,8 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 			node.type = UNDEFINED_NODE;
 		break;
 
-		case VARIABLE:
-			if(tokens[*current_pos + 1].type != ASSIGN){
-				node.type = UNDEFINED_NODE;
-				*current_pos += 1;
-				break;
-			}
-			node = parse_assign(tokens, current_pos, tokens_size);
-		break;
-
 		default:
-			fprintf(stdout, "Node can't be compilated!, %d", tokens[*current_pos].type);
+			reg_error(errors, (error_t){.msg = "unknown keyword"});
 			node.type = UNDEFINED_NODE;
 			*current_pos += 1;
 		break;
@@ -158,44 +156,44 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size){
 	return node;
 }
 
-node_t parse_if(token_t* tokens, int* current_pos, int tokens_size){
+node_t parse_if(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = (node_t){
 		.attr = {0},
 		.childs = create_array(2, sizeof(node_t)),
 		.type = IF_NODE,
 	};
 	*current_pos += 1;
-	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	*current_pos += 1;
 	node.childs.size += 1;
 	if(((node_t*)node.childs.data)[0].error_msg[0] != 0) return node;
 
-	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size);
+	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size, errors);
 	node.childs.size += 1;
 	return node;
 }
 
-node_t parse_while(token_t* tokens, int* current_pos, int tokens_size){
-	node_t node = parse_if(tokens, current_pos, tokens_size);
+node_t parse_while(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
+	node_t node = parse_if(tokens, current_pos, tokens_size, errors);
 	node.type = WHILE_NODE;
 	return node;
 }
 
-node_t parse_print(token_t* tokens, int* current_pos, int tokens_size){
+node_t parse_print(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = (node_t){
 		.childs = create_array(2, sizeof(node_t)),
 		.type = PRINT_NODE,
 	};
 
 	*current_pos += 1;
-	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size);
+	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	node.childs.size += 1;
 
 	*current_pos += 1;
 	return node;
 }
 
-node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
+node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = (node_t){
 		.childs = create_array(2, sizeof(node_t)),
 		.type = LET_NODE,
@@ -217,18 +215,25 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size){
 
 	*current_pos += 1;
     
-	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size);	
+	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);	
 	node.childs.size = 2;
 
 	*current_pos += 1;
 	return node;
 }
 
-node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size){
+node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = (node_t){
 		.childs = create_array(2, sizeof(node_t)),
 		.type = ASSIGN_NODE,
 	};
+
+	if(tokens[*current_pos + 1].type != ASSIGN){
+		node.type = UNDEFINED_NODE;
+		*current_pos += 1;
+		return node;
+	}
+
 	((node_t*)node.childs.data)[0] = (node_t){
 		.type = IDENTIFIER,
 	};
@@ -236,7 +241,7 @@ node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size){
 	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
 	
 	*current_pos += 1;
-	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size);
+	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	*current_pos += 1;
 	node.childs.size = 2;
 	return node;
