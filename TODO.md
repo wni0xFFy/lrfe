@@ -1,4 +1,6 @@
-[ ] Rewrite lexer, fix bugs with non-space tokens 
+[ ] Rewrite lexer 
+ 
+[+] fix bugs with non-space tokens 
 
 [ ] Write error viewing, interrupting file creation
 

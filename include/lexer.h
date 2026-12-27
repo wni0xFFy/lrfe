@@ -42,7 +42,7 @@ typedef struct{
 	char* str_view;
 	int str_view_lenght;
 
-	uint8_t value;
+	int8_t value;
 } token_t;
 
 dynamic_array_t* tokens(char* input, unsigned long file_size);

@@ -28,6 +28,11 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 			token_t sep_token = {0};
 
 			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start);
+			if(tk == COMMENT) { 
+				while(input[i] != '\n') i++; 
+				last_token_start = input + i;
+				continue;
+			}
 
 			push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value);
 
@@ -83,8 +88,8 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		}
 	}
 
-	tok->value = is_numeric_literal(str, len);
-	if(tok->value == 255){
+ 	tok->value = is_numeric_literal(str, len);
+	if(tok->value == -1){
 		if(is_legal_identifier(str, len)) return VARIABLE;
 		return UNKNOWN;
 	}
@@ -95,7 +100,7 @@ int8_t is_legal_identifier(char* str, int len){
 	for(int i = 0; i < len; i++){
 		if(str[i] < 'a' || str[i] > 'z') return 0;
 	}
-	return 1;
+	return VARIABLE;
 }
 
 int8_t is_numeric_literal(char* str, unsigned long len){
@@ -138,7 +143,7 @@ void ffsymbol(char** str, unsigned int* len){
 }
 
 int8_t is_token_end(char ch){
-	char ends[] = " \n;=+-";
+	char ends[] = " \n;=+-*/";
 	for(int i = 0; i < sizeof(ends); i++){
 		if(ch == ends[i]) return 1;
 	}
