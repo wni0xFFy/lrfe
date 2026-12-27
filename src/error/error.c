@@ -12,7 +12,7 @@ int8_t show_errors(dynamic_array_t* errs){
     error_t* e = errs->data;
 
     for(int i = 0; i < errs->size; i++){
-        fprintf(stdout, "err : %s\n", e[i].msg);
+        fprintf(stdout, "%d : %s\n", e[i].line, e[i].msg);
     }
     return 1;
 }

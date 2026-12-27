@@ -81,7 +81,7 @@ void view_tokens(dynamic_array_t tokens){
 	token_t* tks = tokens.data;
 
 	for(int i = 0; i < tokens.size; i++){
-		fprintf(stdout, "%s ", token_to_string((int)tks[i].type));
+		fprintf(stdout, "%d : %s\n", tks[i].line, token_to_string((int)tks[i].type));
 	}
 }
 

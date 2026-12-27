@@ -42,6 +42,7 @@ typedef struct{
 	char* str_view;
 	int str_view_lenght;
 
+	unsigned long line;
 	int8_t value;
 } token_t;
 

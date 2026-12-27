@@ -37,7 +37,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		}
 	}
 	if(tokens[*current_pos].type == NEWLINE || *current_pos == tokens_size){
-		reg_error(errors, (error_t){.msg = "empty expr!"});
+		reg_error(errors, (error_t){.msg = "empty expr!", .line = tokens[*current_pos].line});
 		return (node_t){
 			.attr = {0},
 			.type = BINARY_OPERATION,
@@ -81,7 +81,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 				memcpy(node.name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
 				break;
 			default:
-				reg_error(errors, (error_t){.msg = "wrong expr!"});
+				reg_error(errors, (error_t){.msg = "wrong expr!", .line = tokens[*current_pos].line});
 		}
 		return node;
 	}		
@@ -120,6 +120,8 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 		break;
 
 		case OPEN_CODE_BLOCK:
+			int codeblock_start = *current_pos;
+
 			*current_pos += 1;
 			node = (node_t){
 				.type = CODEBLOCK_NODE,
@@ -129,7 +131,7 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 			node_t n = {0};
 			while(tokens[*current_pos].type != CLOSE_CODE_BLOCK){
 				if(*current_pos >= tokens_size){
-					reg_error(errors, (error_t){.msg = "unclosed bracket"});
+					reg_error(errors, (error_t){.msg = "unclosed bracket", .line = tokens[codeblock_start].line});
 					break;
 				}
 				n = build_node(tokens, current_pos, tokens_size, errors);
@@ -163,13 +165,13 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size, dynamic_arra
 		.type = IF_NODE,
 	};
 	*current_pos += 1;
+
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	*current_pos += 1;
-	node.childs.size += 1;
-	if(((node_t*)node.childs.data)[0].error_msg[0] != 0) return node;
 
 	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size, errors);
-	node.childs.size += 1;
+	
+	node.childs.size += 2;
 	return node;
 }
 

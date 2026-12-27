@@ -9,7 +9,7 @@
 
 token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsigned long* pos, int limit);
 int8_t is_token_end(char ch);
-uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
+uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value, unsigned long line);
 void ffsymbol(char** str, unsigned int* len);
 int search_not_ch(char* input, char* chars);
 
@@ -27,6 +27,8 @@ dynamic_array_t* tokens(char* input, unsigned long file_size, dynamic_array_t* e
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
 	*arr = create_array(16, sizeof(token_t));
 
+	int line = 1;
+
 	ffsymbol(&input, (unsigned int*)&file_size);
 
 	char* last_token_start = input;
@@ -37,23 +39,21 @@ dynamic_array_t* tokens(char* input, unsigned long file_size, dynamic_array_t* e
 			token_t sep_token = {0};
 
 			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start, &i, (int)file_size);
-			if(tk == COMMENT) { 
-				while(input[i] != '\n') i++; 
-				last_token_start = input + i;
-				continue;
-			}
-			push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value);
+			push_token(arr, tk, last_token_start, (input + i) - last_token_start, tok.value, line);
 
 			int separator_len = search_not_ch(input + i, " \n");
 			if(separator_len > 0){
 				token_type s_tk = identify_token_type(&sep_token, input + i, separator_len, &i, (int)file_size);
 				if(s_tk != UNKNOWN){
 					i += separator_len;
-					push_token(arr, s_tk, input + 1, separator_len, sep_token.value);
+					push_token(arr, s_tk, input + 1, separator_len, sep_token.value, line);
 				}
 			}
 			
-			while(i < file_size && (input[i] == '\n' || input[i] == ' ')) i++;
+			while(i < file_size && (input[i] == '\n' || input[i] == ' ')){
+				if(input[i] == '\n') line++;
+				i++;
+			}
 			
 			last_token_start = input + i;
 		}
@@ -145,12 +145,13 @@ type_return is_char(char* str, unsigned long len){
 
 
 // Utils
-uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value){
+uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value, unsigned long line){
 	if(check_array_capacity(arr, sizeof(token_t))) return 1; 
 	((token_t*)arr->data)[arr->size] = (token_t){
 		.value = value,
 		.type = type, 
 		.str_view = token_str, 
+		.line = line,
 		.str_view_lenght = token_lenght,
 	};
 	arr->size += 1;
