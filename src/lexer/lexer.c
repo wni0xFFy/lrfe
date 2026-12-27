@@ -7,12 +7,19 @@
 #include <stdint.h>
 
 token_type identify_token_type(token_t* tok, char* str, unsigned long len);
-int8_t is_numeric_literal(char* str, unsigned long len);
+int8_t is_token_end(char ch);
 uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
 void ffsymbol(char** str, unsigned int* len);
 int search_not_ch(char* input, char* chars);
-int8_t is_legal_identifier(char* str, int len);
-int8_t is_token_end(char ch);
+
+typedef struct{
+	token_type type;
+	int16_t value;
+	int8_t retcode;
+} type_return;
+
+type_return is_legal_identifier(char* str, unsigned long len);
+type_return is_numeric_literal(char* str, unsigned long len);
 
 dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
@@ -88,35 +95,37 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		}
 	}
 
- 	tok->value = is_numeric_literal(str, len);
-	if(tok->value == -1){
-		if(is_legal_identifier(str, len)) return VARIABLE;
-		return UNKNOWN;
+	type_return (*checkers[])(char*, unsigned long) = {
+		is_numeric_literal, 
+		is_legal_identifier,
+	};
+	for(int i = 0; i < sizeof(checkers) / sizeof(checkers[0]); i++){
+		type_return r = checkers[i](str, len);
+		if(r.retcode > -1){
+			tok->value = r.value;
+			return r.type;
+		}
 	}
-	return NUM_LITERAL;
+
+	return UNKNOWN;
 }
 
-int8_t is_legal_identifier(char* str, int len){
+type_return is_legal_identifier(char* str, unsigned long len){
 	for(int i = 0; i < len; i++){
-		if(str[i] < 'a' || str[i] > 'z') return 0;
+		if(str[i] < 'a' || str[i] > 'z') return (type_return){.type = UNKNOWN, .retcode = -1, .value = 0};
 	}
-	return VARIABLE;
+	return (type_return){.type = VARIABLE, .retcode = 0, .value = 0};
 }
 
-int8_t is_numeric_literal(char* str, unsigned long len){
-	if(str[0] == '\'' && str[len - 1] == '\''){
-		if(str[1] != '\'') return str[1]; 
-		return -1;
-	}
-
+type_return is_numeric_literal(char* str, unsigned long len){
 	uint8_t num = 0;
 	int digit = 0;
 	for(unsigned long idx = 0; idx < len; idx++){
 		digit = isdigit(str[idx]);
-		if(digit == 0 && str[idx] != '0') return -1;
+		if(digit == 0 && str[idx] != '0') return (type_return){.type = UNKNOWN, .retcode = -1, .value = 0};
 		else num *=	10; num += str[idx] - '0';
 	}
-	return num;
+	return (type_return){.type = NUM_LITERAL, .retcode = 0, .value = num};
 }
 
 
