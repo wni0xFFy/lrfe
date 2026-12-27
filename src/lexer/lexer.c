@@ -29,7 +29,7 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 	ffsymbol(&input, (unsigned int*)&file_size);
 
 	char* last_token_start = input;
-	//add checking second token, if current is ASSIGN
+	
 	for(unsigned long i = 0; i < file_size; i++){
 		if(is_token_end(input[i])){
 			token_t tok = {0};
@@ -108,7 +108,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsig
 		is_legal_identifier,
 		is_char,
 	};
-	
+
 	for(int i = 0; i < sizeof(checkers) / sizeof(checkers[0]); i++){
 		type_return r = checkers[i](str, len);
 		if(r.retcode > -1){
