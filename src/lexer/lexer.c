@@ -6,7 +6,7 @@
 #include <ctype.h>
 #include <stdint.h>
 
-token_type identify_token_type(token_t* tok, char* str, unsigned long len);
+token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsigned long* pos, int limit);
 int8_t is_token_end(char ch);
 uint8_t push_token(dynamic_array_t* arr, token_type type, char* token_str, int token_lenght, uint8_t value);
 void ffsymbol(char** str, unsigned int* len);
@@ -29,13 +29,13 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 	ffsymbol(&input, (unsigned int*)&file_size);
 
 	char* last_token_start = input;
-
+	//add checking second token, if current is ASSIGN
 	for(unsigned long i = 0; i < file_size; i++){
 		if(is_token_end(input[i])){
 			token_t tok = {0};
 			token_t sep_token = {0};
 
-			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start);
+			token_type tk = identify_token_type(&tok, last_token_start, (input + i) - last_token_start, &i, (int)file_size);
 			if(tk == COMMENT) { 
 				while(input[i] != '\n') i++; 
 				last_token_start = input + i;
@@ -46,13 +46,13 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 
 			int separator_len = search_not_ch(input + i, " \n");
 			if(separator_len > 0){
-				token_type s_tk = identify_token_type(&sep_token, input + i, separator_len);
+				token_type s_tk = identify_token_type(&sep_token, input + i, separator_len, &i, (int)file_size);
 				if(s_tk != UNKNOWN){
 					i += separator_len;
 					push_token(arr, s_tk, input + 1, separator_len, sep_token.value);
 				}
 			}
-		
+			
 			while(i < file_size && (input[i] == '\n' || input[i] == ' ')) i++;
 			
 			last_token_start = input + i;
@@ -63,7 +63,7 @@ dynamic_array_t* tokens(char* input, unsigned long file_size){
 }
 
 
-token_type identify_token_type(token_t* tok, char* str, unsigned long len){
+token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsigned long* pos, int limit){
 	struct table{
 		char* str;
 		token_type tp;
@@ -90,6 +90,13 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 	};
 
 	for(unsigned long i = 0; i < sizeof(tokens_table) / sizeof(struct table); i++){
+		if(strlen(tokens_table[i].str) == len + 1 && len + 1 < limit){
+			if(memcmp(str, tokens_table[i].str, strlen(tokens_table[i].str)) == 0){
+				*pos += 1;
+				return tokens_table[i].tp;
+			}
+		}
+
 		if(strlen(tokens_table[i].str) != len) continue;
 		if(memcmp(str, tokens_table[i].str, strlen(tokens_table[i].str)) == 0){
 			return tokens_table[i].tp;
@@ -101,6 +108,7 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 		is_legal_identifier,
 		is_char,
 	};
+	
 	for(int i = 0; i < sizeof(checkers) / sizeof(checkers[0]); i++){
 		type_return r = checkers[i](str, len);
 		if(r.retcode > -1){
@@ -158,7 +166,7 @@ void ffsymbol(char** str, unsigned int* len){
 }
 
 int8_t is_token_end(char ch){
-	char ends[] = " \n;=+-*/";
+	char ends[] = " \n;=+-*/{}";
 	for(int i = 0; i < sizeof(ends); i++){
 		if(ch == ends[i]) return 1;
 	}
