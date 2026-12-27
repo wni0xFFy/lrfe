@@ -19,7 +19,8 @@ typedef struct{
 } type_return;
 
 type_return is_legal_identifier(char* str, unsigned long len);
-type_return is_numeric_literal(char* str, unsigned long len);
+type_return is_int(char* str, unsigned long len);
+type_return is_char(char* str, unsigned long len);
 
 dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
@@ -96,8 +97,9 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len){
 	}
 
 	type_return (*checkers[])(char*, unsigned long) = {
-		is_numeric_literal, 
+		is_int, 
 		is_legal_identifier,
+		is_char,
 	};
 	for(int i = 0; i < sizeof(checkers) / sizeof(checkers[0]); i++){
 		type_return r = checkers[i](str, len);
@@ -117,7 +119,7 @@ type_return is_legal_identifier(char* str, unsigned long len){
 	return (type_return){.type = VARIABLE, .retcode = 0, .value = 0};
 }
 
-type_return is_numeric_literal(char* str, unsigned long len){
+type_return is_int(char* str, unsigned long len){
 	uint8_t num = 0;
 	int digit = 0;
 	for(unsigned long idx = 0; idx < len; idx++){
@@ -128,6 +130,10 @@ type_return is_numeric_literal(char* str, unsigned long len){
 	return (type_return){.type = NUM_LITERAL, .retcode = 0, .value = num};
 }
 
+type_return is_char(char* str, unsigned long len){
+	if(str[0] == '\'' && str[len - 1] == '\'') return (type_return){.type = NUM_LITERAL, .retcode = 0, .value = str[1]};
+	return (type_return){.type = UNKNOWN, .retcode = -1, .value = 0};
+}
 
 
 // Utils
