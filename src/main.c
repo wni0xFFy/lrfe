@@ -45,13 +45,8 @@ int main(int argc, char* argv[]){
 	if(arg.print) print_tree(root, 0);
 	if(arg.view_tokens) view_tokens(*tkens);
 
-	if(arg.semantic && semantic_check(&root, &errors)){
-		show_errors(&errors);
-		return 1;
-	}	
+	if(arg.semantic) semantic_check(&root, &errors);
 	
-
-
 	show_errors(&errors);
 	if(errors.size > 0) return 1;
 	if(!arg.generate) return 0;
