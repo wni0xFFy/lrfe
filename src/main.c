@@ -42,7 +42,6 @@ int main(int argc, char* argv[]){
 
 	node_t root = nodes(tkens, &errors);
 	give_adresses(&vrs, &root, 0);
-
 	if(arg.print) print_tree(root, 0);
 	if(arg.view_tokens) view_tokens(*tkens);
 

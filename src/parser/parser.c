@@ -6,6 +6,8 @@
 #include "_internal_parser.h"
 #include <error.h>
 
+#define PRECEDENCE_PLACEHOLDER 16000
+
 node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
@@ -20,6 +22,7 @@ node_t nodes(dynamic_array_t* tokens, dynamic_array_t* errors){
 		.childs = create_array(2, sizeof(node_t)),
 		.type = CODEBLOCK_NODE,
 	};
+
 	while(current_pos < tokens->size){
 		node_t node =  build_node(tokens->data, &current_pos, tokens->size, errors);
 		if(node.type != UNDEFINED_NODE) append_node(&root.childs, node);
@@ -36,25 +39,21 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 			break;
 		}
 	}
+
 	if(tokens[*current_pos].type == NEWLINE || *current_pos == tokens_size){
 		reg_error(errors, (error_t){.msg = "expected identifier or literal", .line = tokens[*current_pos].line});
-		return (node_t){
-			.attr = {0},
-			.type = BINARY_OPERATION,
-			.value = 243,
-		};
+		return (node_t){.type = BINARY_OPERATION};
 	}
 
-	uint8_t last_op = 255;
+	int16_t last_op = PRECEDENCE_PLACEHOLDER;
 	int last_op_index = 0;
 	int start_pos = *current_pos;
 
 	node_t node = (node_t){
-		.attr = {0},
 		.childs = create_array(2, sizeof(node_t)),
 		.type = BINARY_OPERATION,
-		.value = 242,
 	};
+
 	//find the least worth operation
 	for(int i = *current_pos; i < tokens_size; i += 1){
 		if(tokens[i].type > OPERATORS_GROUP_START && tokens[i].type < OPERATORS_GROUP_END){
@@ -68,8 +67,9 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		}
 	}
 	*current_pos = tokens_size - 1;
+
 	//if we have no op it means that block is value
-	if(last_op == 255){
+	if(last_op == PRECEDENCE_PLACEHOLDER){
 		switch(tokens[*current_pos].type){
 			case NUM_LITERAL:
 				node.type = VALUE;
@@ -83,6 +83,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 				reg_error(errors, (error_t){.msg = "expected identifier or literal.", .line = tokens[*current_pos].line});
 		}
 		node.line = tokens[*current_pos].line;
+		*current_pos = tokens_size;
 		return node;
 	}		
 
@@ -94,32 +95,18 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 	((node_t*)node.childs.data)[1] = right;
 	node.childs.size = 2;
 
+	*current_pos = tokens_size;
 	return node;
 }
 
 node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
 	node_t node = {0};
 	switch(tokens[*current_pos].type){ 
-		case KEYWORD_IF:
-			node = parse_if(tokens, current_pos, tokens_size, errors);
-		break;
-
-		case KEYWORD_VAR:
-			node = parse_let(tokens, current_pos, tokens_size, errors);
-		break;
-
-		case KEYWORD_PRINT:
-			node = parse_print(tokens, current_pos, tokens_size, errors);
-		break;
-
-		case KEYWORD_WHILE:
-			node = parse_while(tokens, current_pos, tokens_size, errors);
-		break;
-
-		case NUM_LITERAL:
-			node = assembly_expression(tokens, current_pos, tokens_size, errors); 
-			*current_pos += 1;
-		break;
+		case KEYWORD_IF: node = parse_if(tokens, current_pos, tokens_size, errors); break;
+		case KEYWORD_VAR: node = parse_let(tokens, current_pos, tokens_size, errors); break;
+		case KEYWORD_PRINT: node = parse_print(tokens, current_pos, tokens_size, errors); break;
+		case KEYWORD_WHILE: node = parse_while(tokens, current_pos, tokens_size, errors); break;
+		case NUM_LITERAL: node = assembly_expression(tokens, current_pos, tokens_size, errors); break;
 
 		case VARIABLE:
 			switch(tokens[*current_pos + 1].type){
@@ -129,7 +116,6 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 				}
 				default: {
 					node = assembly_expression(tokens, current_pos, tokens_size, errors); 
-					*current_pos += 1;
 					break;
 				}
 			}
@@ -141,7 +127,6 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 			*current_pos += 1;
 			node = (node_t){
 				.type = CODEBLOCK_NODE,
-				.value = 16,
 				.childs = create_array(2, sizeof(node_t))
 			};
 			node_t n = {0};
@@ -162,9 +147,9 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 		break;
 
 		default:
-			reg_error(errors, (error_t){.msg = "unknown keyword", .line = tokens[*current_pos].line});
-			node.type = UNDEFINED_NODE;
 			*current_pos += 1;
+			node.type = UNDEFINED_NODE;
+			reg_error(errors, (error_t){.msg = "unknown keyword", .line = tokens[*current_pos].line});
 		break;
 	}
 	return node;
@@ -179,7 +164,6 @@ node_t parse_if(token_t* tokens, int* current_pos, int tokens_size, dynamic_arra
 	*current_pos += 1;
 
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size, errors);
-	*current_pos += 1;
 
 	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size, errors);
 	
@@ -203,7 +187,6 @@ node_t parse_print(token_t* tokens, int* current_pos, int tokens_size, dynamic_a
 	((node_t*)node.childs.data)[0] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	node.childs.size += 1;
 
-	*current_pos += 1;
 	return node;
 }
 
@@ -222,7 +205,7 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_arr
 	
 	*current_pos += 1;
 	if(tokens[*current_pos].type != ASSIGN){
-		strcpy(node.error_msg, "Expected '=' ");
+		reg_error(errors, (error_t){.msg = "expected assignment.", .line = tokens[*current_pos -= 1].line});
 		return node;
 	}
 
@@ -231,7 +214,6 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_arr
 	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);	
 	node.childs.size = 2;
 
-	*current_pos += 1;
 	return node;
 }
 
@@ -250,7 +232,6 @@ node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_
 	
 	*current_pos += 1;
 	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);
-	*current_pos += 1;
 	node.childs.size = 2;
 	return node;
 }

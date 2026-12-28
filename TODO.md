@@ -2,7 +2,7 @@
  
 [+] fix bugs with non-space tokens 
 
-[ ] find why do i increase current_pos after assembly_expr(parser)
+[+] find why do i increase current_pos after assembly_expr(parser)
 
 [+] Write error viewing, interrupting file creation
 
