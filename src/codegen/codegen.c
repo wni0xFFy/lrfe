@@ -237,16 +237,11 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 		case GREATER_OPT:
 		case FEWER_OPT:
 		case EQUAL_OPT:
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+			push_instruction(instructions, generate_mov_r32r32(NULL, EAX, ECX));
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+			push_instruction(instructions, gen_sub_eax32r32(ECX));
 
-			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		
-				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
-				push_instruction(instructions, gen_sub_eax32m(&value[0]));
-			}
-			else{
-				value[0] = ((node_t*)node.childs.data)[1].value;
-				push_instruction(instructions, gen_sub_eax32b(&value[0]));
-			}
 			/* this stuff is cool, but i'll do it later */
 			// value[0] = 0;
 			// push_instruction(instructions, gen_cmp_r32b(EAX, &value[0]));
