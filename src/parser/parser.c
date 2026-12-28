@@ -81,7 +81,7 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		if(tokens[i].type > OPERATORS_GROUP_START && tokens[i].type < OPERATORS_GROUP_END){
 			operation_type type = tokentype_to_optype(tokens[i].type);
 			int prec = get_op_precedence(type);
-			if(prec < last_op){
+			if(prec <= last_op){
 				last_op = prec;
 				last_op_index = i;
 				node.op = type;	

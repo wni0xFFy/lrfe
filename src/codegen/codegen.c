@@ -208,28 +208,32 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 		case ADD_OPT:
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
-			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){
-				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
-				push_instruction(instructions, gen_add_eax32m(&value[0]));
+			switch(((node_t*)node.childs.data)[1].type){
+				case IDENTIFIER: 
+					value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
+					push_instruction(instructions, gen_add_eax32m(&value[0]));
+				break;
+				case VALUE:
+					value[0] = ((node_t*)node.childs.data)[1].value;
+					push_instruction(instructions, gen_add_to_eax32b(&value[0]));
+				break;		
 			}
-			else{
-				value[0] = ((node_t*)node.childs.data)[1].value;
-				push_instruction(instructions, gen_add_to_eax32b(&value[0]));
-			}
-			break;
+		break;
 		case SUB_OPT:
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 
-			if(((node_t*)node.childs.data)[1].type == IDENTIFIER){		
-				value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
-				push_instruction(instructions, gen_sub_eax32m(&value[0]));
+			switch(((node_t*)node.childs.data)[1].type){
+				case IDENTIFIER: 
+					value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
+					push_instruction(instructions, gen_sub_eax32m(&value[0]));
+				break;
+				case VALUE:
+					value[0] = ((node_t*)node.childs.data)[1].value;
+					push_instruction(instructions, gen_sub_eax32b(&value[0]));
+				break;		
 			}
-			else{
-				value[0] = ((node_t*)node.childs.data)[1].value;
-				push_instruction(instructions, gen_sub_eax32b(&value[0]));
-			}
-			break;
-
+		break;
+ 
 		case GREATER_OPT:
 		case FEWER_OPT:
 		case EQUAL_OPT:
