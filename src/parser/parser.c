@@ -37,12 +37,11 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		}
 	}
 	if(tokens[*current_pos].type == NEWLINE || *current_pos == tokens_size){
-		reg_error(errors, (error_t){.msg = "empty expr!", .line = tokens[*current_pos].line});
+		reg_error(errors, (error_t){.msg = "expected identifier or literal", .line = tokens[*current_pos].line});
 		return (node_t){
 			.attr = {0},
 			.type = BINARY_OPERATION,
 			.value = 243,
-			.error_msg = "empty expr!"
 		};
 	}
 
@@ -74,15 +73,16 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		switch(tokens[*current_pos].type){
 			case NUM_LITERAL:
 				node.type = VALUE;
-				node.value = tokens[*current_pos].value;
+				node.value = tokens[*current_pos].value;	
 				break;
 			case VARIABLE:
 				node.type = IDENTIFIER;
 				memcpy(node.name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
 				break;
 			default:
-				reg_error(errors, (error_t){.msg = "wrong expr!", .line = tokens[*current_pos].line});
+				reg_error(errors, (error_t){.msg = "expected identifier or literal.", .line = tokens[*current_pos].line});
 		}
+		node.line = tokens[*current_pos].line;
 		return node;
 	}		
 
@@ -111,12 +111,28 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 		case KEYWORD_PRINT:
 			node = parse_print(tokens, current_pos, tokens_size, errors);
 		break;
+
 		case KEYWORD_WHILE:
 			node = parse_while(tokens, current_pos, tokens_size, errors);
 		break;
 
+		case NUM_LITERAL:
+			node = assembly_expression(tokens, current_pos, tokens_size, errors); 
+			*current_pos += 1;
+		break;
+
 		case VARIABLE:
-			node = parse_assign(tokens, current_pos, tokens_size, errors);
+			switch(tokens[*current_pos + 1].type){
+				case ASSIGN: {
+					node = parse_assign(tokens, current_pos, tokens_size, errors);
+					break;
+				}
+				default: {
+					node = assembly_expression(tokens, current_pos, tokens_size, errors); 
+					*current_pos += 1;
+					break;
+				}
+			}
 		break;
 
 		case OPEN_CODE_BLOCK:
@@ -139,10 +155,6 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 			}
 			*current_pos += 1;
 		break;
-		case NUM_LITERAL:
-			node = assembly_expression(tokens, current_pos, tokens_size, errors); 
-			*current_pos += 1;
-		break;
 
 		case NEWLINE:
 			*current_pos += 1;
@@ -150,7 +162,7 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 		break;
 
 		default:
-			reg_error(errors, (error_t){.msg = "unknown keyword"});
+			reg_error(errors, (error_t){.msg = "unknown keyword", .line = tokens[*current_pos].line});
 			node.type = UNDEFINED_NODE;
 			*current_pos += 1;
 		break;
@@ -214,7 +226,6 @@ node_t parse_let(token_t* tokens, int* current_pos, int tokens_size, dynamic_arr
 		return node;
 	}
 
-
 	*current_pos += 1;
     
 	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);	
@@ -230,15 +241,10 @@ node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_
 		.type = ASSIGN_NODE,
 	};
 
-	if(tokens[*current_pos + 1].type != ASSIGN){
-		node.type = UNDEFINED_NODE;
-		*current_pos += 1;
-		return node;
-	}
-
 	((node_t*)node.childs.data)[0] = (node_t){
 		.type = IDENTIFIER,
 	};
+
 	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
 	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
 	

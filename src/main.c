@@ -35,7 +35,7 @@ int main(int argc, char* argv[]){
 	buffer[s - 1] = '\n';
 
 	dynamic_array_t errors = create_array(16, sizeof(error_t));
-	dynamic_array_t* tkens = tokens(buffer, s, &errors);
+	dynamic_array_t* tkens = tokens(buffer, s);
 	if(tkens == NULL){fprintf(stdout, "not enough memory\n"); return 1;}
 	dynamic_array_t ins = {0};
 	dynamic_array_t vrs = create_array(256, 1);
@@ -46,7 +46,8 @@ int main(int argc, char* argv[]){
 	if(arg.print) print_tree(root, 0);
 	if(arg.view_tokens) view_tokens(*tkens);
 
-	if(arg.semantic && semantic_check(&root)){
+	if(arg.semantic && semantic_check(&root, &errors)){
+		show_errors(&errors);
 		return 1;
 	}	
 	
@@ -81,7 +82,7 @@ void view_tokens(dynamic_array_t tokens){
 	token_t* tks = tokens.data;
 
 	for(int i = 0; i < tokens.size; i++){
-		fprintf(stdout, "%d : %s\n", tks[i].line, token_to_string((int)tks[i].type));
+		fprintf(stdout, "%lu : %s\n", tks[i].line, token_to_string((int)tks[i].type));
 	}
 }
 

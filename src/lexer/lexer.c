@@ -5,7 +5,6 @@
 #include <coreutils.h>
 #include <ctype.h>
 #include <stdint.h>
-#include <error.h>
 
 token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsigned long* pos, int limit);
 int8_t is_token_end(char ch);
@@ -23,7 +22,7 @@ type_return is_legal_identifier(char* str, unsigned long len);
 type_return is_int(char* str, unsigned long len);
 type_return is_char(char* str, unsigned long len);
 
-dynamic_array_t* tokens(char* input, unsigned long file_size, dynamic_array_t* errors){
+dynamic_array_t* tokens(char* input, unsigned long file_size){
 	dynamic_array_t* arr = malloc(sizeof(dynamic_array_t));
 	*arr = create_array(16, sizeof(token_t));
 

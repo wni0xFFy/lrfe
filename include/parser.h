@@ -39,6 +39,8 @@ typedef struct node_t{
 	int value;
 	char name[256];
 
+	unsigned long line;
+	
 	uint64_t magic;
 } node_t;
 

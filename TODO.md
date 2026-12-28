@@ -2,7 +2,9 @@
  
 [+] fix bugs with non-space tokens 
 
-[ ] Write error viewing, interrupting file creation
+[ ] find why do i increase current_pos after assembly_expr(parser)
+
+[+] Write error viewing, interrupting file creation
 
 [ ] Add lasm like independent module, which translate asm to tokens then to AST.
 

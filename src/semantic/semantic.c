@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <error.h>
 
 typedef struct{
     char* name;
@@ -16,25 +17,25 @@ int semantic_check_node(node_t node, dynamic_array_t* vars);
 // private functions
 node_t* collector(node_t* root, dynamic_array_t* symbols, dynamic_array_t* vars);
 int create_symbol_table(dynamic_array_t* symbols, node_t root);
-node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations);
+node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations, dynamic_array_t* err);
 uint8_t push_identifier_scope(dynamic_array_t* symbols, identifier_scope symbol);
 uint8_t push_identifier(dynamic_array_t* ids, node_t id);
 uint8_t check_var(dynamic_array_t vars, token_t var);
 uint8_t find_in_tree(node_t src, node_t value);
 
-int semantic_check(node_t* root){
+int semantic_check(node_t* root, dynamic_array_t* err){
     dynamic_array_t symbols = create_array(16, sizeof(identifier_scope));
     dynamic_array_t vars = create_array(16, sizeof(node_t));
     create_symbol_table(&symbols, *root);
     collector(root, &symbols,&vars);
-    if(checker(&vars, &symbols) == NULL){
+    if(checker(&vars, &symbols, err) == NULL){
         return 1;
     }
     return 0;
 }   
 
 
-node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations){
+node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations, dynamic_array_t* err){
     identifier_scope* ids_create = (identifier_scope*)creations->data;
     node_t* ids = (node_t*)symbols->data;
 
@@ -49,7 +50,9 @@ node_t* checker(dynamic_array_t* symbols, dynamic_array_t* creations){
         uint8_t exists = 0;
         exists = find_in_tree(creator, id);
         if(exists == 0){
-            fprintf(stdout, "Error : %s variable doesn't exists\n", ids[i].name);
+            char _err[256];
+            sprintf(_err, "%s variable doesn't exist", ids[i].name);
+            reg_error(err, (error_t){.msg = _err, .line = ids[i].line});
             return NULL;
         }
     }
