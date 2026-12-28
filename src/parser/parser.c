@@ -54,6 +54,28 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 		.type = BINARY_OPERATION,
 	};
 
+	//check is expression legal?
+	for(int i = *current_pos; i < tokens_size; i++){
+		token_type tp = tokens[i].type;
+		switch(tp){
+			case NUM_LITERAL: break;
+			case VARIABLE: break; 
+			case OPERATOR_DIV: break;
+			case OPERATOR_EQUAL: break;
+			case OPERATOR_FEWER: break;
+			case OPERATOR_GREATER: break;
+			case OPERATOR_MINUS: break;
+			case OPERATOR_MUL: break;
+			case OPERATOR_PLUS: break;
+			default: {
+				reg_error(errors, (error_t){.msg = "expected ';' after expression", .line = tokens[*current_pos].line});	
+				node.type = UNKNOWN;
+				*current_pos = tokens_size;
+				return node;
+			}	
+		}
+		
+	}
 	//find the least worth operation
 	for(int i = *current_pos; i < tokens_size; i += 1){
 		if(tokens[i].type > OPERATORS_GROUP_START && tokens[i].type < OPERATORS_GROUP_END){
@@ -230,7 +252,7 @@ node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_
 	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
 	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
 	
-	*current_pos += 1;
+	*current_pos += 2;
 	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);
 	node.childs.size = 2;
 	return node;
