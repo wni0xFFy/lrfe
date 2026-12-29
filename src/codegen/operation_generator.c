@@ -172,6 +172,25 @@ instruction_t gen_sub_eax32r32(register_32_bit_t reg){
 	return inst;
 }
 
+instruction_t gen_sub_r32r32(register_32_bit_t op1, register_32_bit_t op2){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x2B;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = (0b11000000 | op1 << 3) | op2;
+	inst.instruction_size += 1; 
+	return inst;
+}
+
+instruction_t gen_add_r32r32(register_32_bit_t op1, register_32_bit_t op2){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0x01;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = (0b11000000 | op2 << 3) | op1;
+	inst.instruction_size += 1; 
+	return inst;
+}
 instruction_t gen_add_eax32m(uint8_t* offset){
 	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1 + 4), .instruction_size = 0});
 	inst.bytes[inst.instruction_size] = 0x03;
@@ -180,6 +199,28 @@ instruction_t gen_add_eax32m(uint8_t* offset){
 	inst.bytes[inst.instruction_size] = 0b01000101;
 	inst.instruction_size += 1;
 	inst.bytes[inst.instruction_size] = offset[0];
+	inst.instruction_size += 1;
+	
+	return inst;
+}
+
+instruction_t gen_mul_r32(register_32_bit_t reg){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0xF7;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = 0b11100000 | reg;
+	inst.instruction_size += 1;
+	
+	return inst;
+}
+
+instruction_t gen_div_r32(register_32_bit_t reg){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1), .instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0xF7;
+	inst.instruction_size += 1;
+
+	inst.bytes[inst.instruction_size] = 0b11110000 | reg;
 	inst.instruction_size += 1;
 	
 	return inst;

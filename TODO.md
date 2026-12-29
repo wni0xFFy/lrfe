@@ -6,7 +6,7 @@
 
 [+] Write error viewing, interrupting file creation
 
-[ ] upgrade math 
+[+] upgrade math 
 
 [ ] Add lasm like independent module, which translate asm to tokens then to AST.
 

@@ -205,32 +205,56 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 	}
 
 	switch(node.op){
-		case ADD_OPT:
+		case MUL_OPT:
 			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
-
+			push_instruction(instructions, generate_mov_r32r32(NULL, EAX, ECX));
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+			push_instruction(instructions, gen_mul_r32(ECX));
+		break;
+		case DIV_OPT:
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+			push_instruction(instructions, generate_mov_r32r32(NULL, EAX, ECX));
+			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+			push_instruction(instructions, gen_div_r32(ECX));
+		break;
+		case ADD_OPT:
 			switch(((node_t*)node.childs.data)[1].type){
 				case IDENTIFIER: 
+				    generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 					value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
 					push_instruction(instructions, gen_add_eax32m(&value[0]));
 				break;
 				case VALUE:
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 					value[0] = ((node_t*)node.childs.data)[1].value;
 					push_instruction(instructions, gen_add_to_eax32b(&value[0]));
-				break;		
+				break;	
+				case BINARY_OPERATION:
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+					push_instruction(instructions, generate_mov_r32r32(NULL, EAX, ECX));
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+					push_instruction(instructions, gen_add_r32r32(EAX, ECX));
+				break;
 			}
 		break;
 		case SUB_OPT:
-			generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
-
 			switch(((node_t*)node.childs.data)[1].type){
 				case IDENTIFIER: 
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 					value[0] = define_stack_offset(*vars, ((node_t*)node.childs.data)[1].name);
 					push_instruction(instructions, gen_sub_eax32m(&value[0]));
 				break;
 				case VALUE:
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
 					value[0] = ((node_t*)node.childs.data)[1].value;
 					push_instruction(instructions, gen_sub_eax32b(&value[0]));
-				break;		
+				break;	
+				case BINARY_OPERATION:
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[1]);
+					push_instruction(instructions, generate_mov_r32r32(NULL, EAX, ECX));
+					generate_expression(vars, instructions, ((node_t*)node.childs.data)[0]);
+					push_instruction(instructions, gen_sub_r32r32(EAX, ECX));
+				break;
 			}
 		break;
  
