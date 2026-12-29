@@ -15,14 +15,24 @@ instruction_t generate_print(dynamic_array_t* instructions, dynamic_array_t vars
 void generate_while(dynamic_array_t* instructions, dynamic_array_t vars, node_t node);
 uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instructions, node_t node);
 
+uint8_t _gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
+	node = ((node_t*)node.childs.data)[0];
+	if(node.type == FN_NODE){
+		push_instruction(instructions, (instruction_t){.mark = ((node_t*)node.childs.data)[0].name});
+		_gen_node(instructions, vars, ((node_t*)node.childs.data)[1]);
+		push_instruction(instructions, gen_ret());		
+	}
+}
+uint8_t _gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
 	instruction_t tmp_inst = {0};
 	switch(node.type){
 		case CODEBLOCK_NODE:
 			for(int i = 0; i < node.childs.size; i++){
-				gen_node(instructions, vars, ((node_t*)node.childs.data)[i]);
+				_gen_node(instructions, vars, ((node_t*)node.childs.data)[i]);
+				fprintf(stdout, "w");
 			}
-			break;
+		break;
 		case LET_NODE:
 			tmp_inst = generate_var_creation(instructions,*vars, node, 0);
 			push_instruction(instructions, tmp_inst);
@@ -196,6 +206,10 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 		if(node.type == IDENTIFIER){
 			value[0] = define_stack_offset(*vars, node.name);
 			push_instruction(instructions, generate_mov_r32m(NULL, EAX, &value[0]));
+		}
+		if(node.type == FN_CALL_NODE){
+			fprintf(stderr, "%s ", node.name);
+			push_instruction(instructions, gen_call(node.name, strlen(node.name)));
 		}
 		else{
 			value[0] = node.value;

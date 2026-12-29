@@ -7,6 +7,7 @@
 typedef struct{
 	int8_t* bytes;
 	uint8_t instruction_size;
+	char* mark;
 } instruction_t;
 
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);

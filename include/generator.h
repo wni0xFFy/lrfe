@@ -86,3 +86,5 @@ instruction_t gen_jne(uint8_t offset);
 instruction_t gen_je(uint8_t offset);
 instruction_t gen_js(uint8_t offset);
 instruction_t gen_jns(uint8_t offset);
+instruction_t gen_ret();
+instruction_t gen_call(uint8_t* offset, int size);

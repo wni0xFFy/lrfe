@@ -152,11 +152,14 @@ instruction_t gen_sub_eax32b(uint8_t* value){
 
 
 instruction_t gen_sub_eax32m(uint8_t* offset){
-	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1), .instruction_size = 0});
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1 + 4), .instruction_size = 0});
 	inst.bytes[inst.instruction_size] = 0x2B;
 	inst.instruction_size += 1;
 
 	inst.bytes[inst.instruction_size] = 0x45;//0b10000101;
+	inst.instruction_size += 1;
+	
+	inst.bytes[inst.instruction_size] = offset[0];
 	inst.instruction_size += 1;
 	
 	return inst;
@@ -276,6 +279,18 @@ instruction_t gen_je(uint8_t offset){
 	return inst;
 }
 
+instruction_t gen_call(uint8_t* offset, int size){
+	uint8_t value[] = {0,0,0,0};
+	//value[0] = 'z';
+	instruction_t inst = ((instruction_t){.bytes = malloc(1 + size),.instruction_size = 0});
+	inst.bytes[inst.instruction_size] = 0xE8;
+	inst.instruction_size += 1;
+
+	memcpy(inst.bytes + inst.instruction_size, offset, size);
+	inst.instruction_size += size;
+	return inst;
+}
+
 instruction_t gen_js(uint8_t offset){
 	instruction_t inst = ((instruction_t){.bytes = malloc(1 + 1),.instruction_size = 0});
 
@@ -295,6 +310,15 @@ instruction_t gen_jns(uint8_t offset){
 
 	inst.bytes[inst.instruction_size] = offset;
 	inst.instruction_size += 1;
+	return inst;
+}
+
+instruction_t gen_ret(){
+	instruction_t inst = ((instruction_t){.bytes = malloc(1),.instruction_size = 0});
+
+	inst.bytes[inst.instruction_size] = 0xC3;
+	inst.instruction_size += 1;
+
 	return inst;
 }
 
