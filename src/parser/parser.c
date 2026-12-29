@@ -14,6 +14,7 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 node_t parse_if(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 node_t parse_print(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 node_t parse_while(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
+node_t parse_fn(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors);
 
 node_t nodes(dynamic_array_t* tokens, dynamic_array_t* errors){
 	int current_pos = 0;
@@ -67,6 +68,8 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 			case OPERATOR_MINUS: break;
 			case OPERATOR_MUL: break;
 			case OPERATOR_PLUS: break;
+			case OPEN_BRACKET: break;
+			case CLOSE_BRACKET: break;
 			default: {
 				reg_error(errors, (error_t){.msg = "expected ';' after expression", .line = tokens[*current_pos].line});	
 				node.type = UNKNOWN;
@@ -88,23 +91,26 @@ node_t assembly_expression(token_t* tokens, int* current_pos, int tokens_size, d
 			}
 		}
 	}
-	*current_pos = tokens_size - 1;
 
 	//if we have no op it means that block is value
 	if(last_op == PRECEDENCE_PLACEHOLDER){
-		switch(tokens[*current_pos].type){
+		switch(tokens[start_pos].type){
 			case NUM_LITERAL:
 				node.type = VALUE;
-				node.value = tokens[*current_pos].value;	
+				node.value = tokens[start_pos].value;	
 				break;
 			case VARIABLE:
 				node.type = IDENTIFIER;
-				memcpy(node.name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
+				memcpy(node.name, tokens[start_pos].str_view, tokens[start_pos].str_view_lenght);
+				if(tokens[start_pos + 1].type == OPEN_BRACKET && tokens[start_pos + 2].type == CLOSE_BRACKET){
+					node.type = FN_CALL_NODE;
+				}
 				break;
 			default:
-				reg_error(errors, (error_t){.msg = "expected identifier or literal.", .line = tokens[*current_pos].line});
+				reg_error(errors, (error_t){.msg = "expected identifier or literal.", .line = tokens[start_pos].line});
 		}
-		node.line = tokens[*current_pos].line;
+
+		node.line = tokens[tokens_size - 1].line;
 		*current_pos = tokens_size;
 		return node;
 	}		
@@ -129,6 +135,7 @@ node_t build_node(token_t* tokens, int* current_pos, int tokens_size, dynamic_ar
 		case KEYWORD_PRINT: node = parse_print(tokens, current_pos, tokens_size, errors); break;
 		case KEYWORD_WHILE: node = parse_while(tokens, current_pos, tokens_size, errors); break;
 		case NUM_LITERAL: node = assembly_expression(tokens, current_pos, tokens_size, errors); break;
+		case KEYWORD_FN: node = parse_fn(tokens, current_pos, tokens_size, errors); break;
 
 		case VARIABLE:
 			switch(tokens[*current_pos + 1].type){
@@ -254,6 +261,42 @@ node_t parse_assign(token_t* tokens, int* current_pos, int tokens_size, dynamic_
 	
 	*current_pos += 2;
 	((node_t*)node.childs.data)[1] = assembly_expression(tokens, current_pos, tokens_size, errors);
+	node.childs.size = 2;
+	return node;
+}
+
+node_t parse_fn(token_t* tokens, int* current_pos, int tokens_size, dynamic_array_t* errors){
+	node_t node = (node_t){
+		.childs = create_array(2, sizeof(node_t)),
+		.type = FN_NODE,
+	};
+	*current_pos += 1;
+
+	((node_t*)node.childs.data)[0] = (node_t){
+		.type = IDENTIFIER,
+	};
+
+	memcpy(((node_t*)node.childs.data)[0].name, tokens[*current_pos].str_view, tokens[*current_pos].str_view_lenght);
+	((node_t*)node.childs.data)[0].name[tokens[*current_pos].str_view_lenght] = '\0';
+	
+	*current_pos += 1;
+
+	if(tokens[*current_pos].type != OPEN_BRACKET){
+		reg_error(errors, (error_t){.msg = "expected '('", .line = tokens[*current_pos - 2].line});
+		return node;
+	}
+
+	while(tokens[*current_pos].type != CLOSE_BRACKET){
+		if(tokens[*current_pos].type == OPEN_CODE_BLOCK){
+			reg_error(errors, (error_t){.msg = "unclosed bracket", .line = tokens[*current_pos - 2].line});
+			return node;
+		}
+		*current_pos += 1;
+	}
+	
+	*current_pos += 1;
+
+	((node_t*)node.childs.data)[1] = build_node(tokens, current_pos, tokens_size, errors);
 	node.childs.size = 2;
 	return node;
 }

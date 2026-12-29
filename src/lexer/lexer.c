@@ -72,10 +72,13 @@ token_type identify_token_type(token_t* tok, char* str, unsigned long len, unsig
 		(struct table){.str = "let", .tp = KEYWORD_VAR},
 		(struct table){.str = "print", .tp = KEYWORD_PRINT},
 		(struct table){.str = "while", .tp = KEYWORD_WHILE},
+		(struct table){.str = "fn", .tp = KEYWORD_FN},
 		(struct table){.str = "if", .tp = KEYWORD_IF}, 
 		(struct table){.str = "_asm_", .tp = KEYWORD_ASM},
 		(struct table){.str = "}", .tp = CLOSE_CODE_BLOCK},
 		(struct table){.str = "{", .tp = OPEN_CODE_BLOCK},
+		(struct table){.str = ")", .tp = CLOSE_BRACKET},
+		(struct table){.str = "(", .tp = OPEN_BRACKET},
 		(struct table){.str = "+", .tp = OPERATOR_PLUS},
 		(struct table){.str = "-", .tp = OPERATOR_MINUS},
 		(struct table){.str = "*", .tp = OPERATOR_MUL},
@@ -166,7 +169,7 @@ void ffsymbol(char** str, unsigned int* len){
 }
 
 int8_t is_token_end(char ch){
-	char ends[] = " \n;=+-*/{}";
+	char ends[] = " \n;=+-*/{}()";
 	for(int i = 0; i < sizeof(ends); i++){
 		if(ch == ends[i]) return 1;
 	}
