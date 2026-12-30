@@ -281,13 +281,13 @@ instruction_t gen_je(uint8_t offset){
 
 instruction_t gen_call(uint8_t* offset, int size){
 	uint8_t value[] = {0,0,0,0};
-	//value[0] = 'z';
 	instruction_t inst = ((instruction_t){.bytes = malloc(1 + size),.instruction_size = 0});
+	inst.mark = offset;
 	inst.bytes[inst.instruction_size] = 0xE8;
 	inst.instruction_size += 1;
 
-	memcpy(inst.bytes + inst.instruction_size, offset, size);
-	inst.instruction_size += size;
+	memcpy(inst.bytes + inst.instruction_size, value, 4);
+	inst.instruction_size += 4;
 	return inst;
 }
 

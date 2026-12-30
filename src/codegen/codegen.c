@@ -17,11 +17,22 @@ uint8_t* generate_expression(dynamic_array_t* vars, dynamic_array_t* instruction
 
 uint8_t _gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node);
 uint8_t gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){
-	node = ((node_t*)node.childs.data)[0];
-	if(node.type == FN_NODE){
-		push_instruction(instructions, (instruction_t){.mark = ((node_t*)node.childs.data)[0].name});
-		_gen_node(instructions, vars, ((node_t*)node.childs.data)[1]);
-		push_instruction(instructions, gen_ret());		
+	for(int i = 0; i < (node.childs.size); i++){
+		fprintf(stdout, "hello");
+		node_t _node = ((node_t*)node.childs.data)[i];
+		if(_node.type == FN_NODE){
+			fprintf(stdout, "badambum\n");
+			fprintf(stdout, "%s\n", ((node_t*)_node.childs.data)[0].name);
+			push_instruction(instructions, (instruction_t){.mark = ((node_t*)_node.childs.data)[0].name});
+			if(memcmp(((node_t*)_node.childs.data)[0].name, "main", 4) == 0){
+				generate_init(instructions);
+			}
+			_gen_node(instructions, vars, ((node_t*)_node.childs.data)[1]);
+
+			if(memcmp(((node_t*)_node.childs.data)[0].name, "main", 4) != 0){
+				push_instruction(instructions, gen_ret());		
+			}
+		}
 	}
 }
 uint8_t _gen_node(dynamic_array_t* instructions, dynamic_array_t* vars, node_t node){

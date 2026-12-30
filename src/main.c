@@ -50,7 +50,6 @@ int main(int argc, char* argv[]){
 	show_errors(&errors);
 	if(errors.size > 0) return 1;
 	if(!arg.generate) return 0;
-	generate_init(&ins);
 	gen_node(&ins, &vrs, root);
 	generate_exit(&ins);
 
